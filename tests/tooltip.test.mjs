@@ -47,11 +47,13 @@ test('dialog autofocus stays quiet while Tab focus and mouse hover retain toolti
   t.mock.timers.tick(300); await nextTick()
   assert.equal(text(), '')
   listeners.get('pointerover')(new PointerEvent('pointerover', target))
-  t.mock.timers.tick(299); await nextTick()
+  // 表示遅延は 100ms
+  t.mock.timers.tick(99); await nextTick()
   assert.equal(text(), '')
   t.mock.timers.tick(1); await nextTick()
   assert.equal(text(), '閉じる（Esc）')
-  listeners.get('pointerdown')()
+  // 別の場所のクリック (target がアンカー外) は隠す。アンカー自身のクリックは消さない
+  listeners.get('pointerdown')({ target: {} })
   listeners.get('focusin')({ type: 'focusin', target })
   t.mock.timers.tick(300); await nextTick()
   assert.equal(text(), '')

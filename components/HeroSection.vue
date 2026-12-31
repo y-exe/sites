@@ -47,6 +47,7 @@ const discordNameplateStyle = computed(() => nameplateBaseUrl.value
   ? { backgroundImage: `url("${nameplateBaseUrl.value}static.png")` }
   : {})
 const pastMessages = [
+  { date: '2026.09', text: '自分で書いてなさ過ぎてバイブコーダー', slop: true },
   { date: '2026.06', text: '適当にコードいじいじします。詳しいことわかんない。' },
   { date: '2025.12', text: '現在活動停止中かもしれない。' },
   { date: '2025.07', text: 'なんかやってます 詳しいことは全然わかりませーん' },
@@ -376,7 +377,7 @@ onUnmounted(() => {
       </h1>
       
       <p class="text-line-3 intro-sequence tw:m-0 tw:text-[clamp(0.9rem,2.5vw,1rem)] tw:text-[var(--text-muted-color)] tw:[font-family:var(--font-sans)]" :ref="setIntroRef" v-split-text>
-        <span v-for="(char, i) in `自分で書いてなさ過ぎてバイブコーダー`.split('')" :key="i" class="char" :style="`--char-delay: ${i*50}ms`">{{ char }}</span>
+        <span v-for="(char, i) in `わわわっわたしのオナニーを見てください！(バイブコーディング)`.split('')" :key="i" class="char" :style="`--char-delay: ${i*50}ms`">{{ char }}</span>
         <span ref="historyPopover" class="history-popover" @focusout="closeHistoryOnFocusOut">
           <button ref="historyTrigger" type="button" class="history-trigger" data-tooltip="過去のひとこと" aria-label="過去のひとことを表示" aria-controls="message-history" :aria-expanded="isHistoryOpen" @click.stop="isHistoryOpen = !isHistoryOpen" @keydown.down.prevent="focusHistory"><SiteIcon name="chevron" :size="16"/></button>
           <Teleport to="body">
@@ -385,7 +386,7 @@ onUnmounted(() => {
               <span class="history-menu-label">過去のひとこと</span>
               <ul class="history-list">
                 <li v-for="(entry, index) in pastMessages" :key="`${entry.date}-${entry.text}`" :style="{ '--history-entry-delay': `${50 + index * 45}ms` }">
-                  <time :datetime="entry.date.replace('.', '-')">{{ entry.date }}</time><span>{{ entry.text }}</span>
+                  <time :datetime="entry.date.replace('.', '-')">{{ entry.date }}</time><span v-if="entry.slop">{{ entry.text.split('バイブ')[0] }}<a class="slop-word" href="/slop" aria-label="バイブ (Slopstrap版へ)">バイブ</a>{{ entry.text.split('バイブ')[1] }}</span><span v-else>{{ entry.text }}</span>
                 </li>
               </ul>
             </div>
@@ -485,7 +486,7 @@ onUnmounted(() => {
           <div class="contact-info-left"><i class="fa-brands fa-signal-messenger"></i><span class="contact-name">Signal</span></div>
           <span class="contact-username-pill">@yexe.77</span>
         </a>
-        <button type="button" class="contact-item intro-sequence" data-original-look :ref="setIntroRef" v-reveal data-reveal="up" aria-label="メールアドレスをコピー" data-tooltip="メールアドレスをコピー" @click="copyEmail">
+        <button type="button" class="contact-item intro-sequence" data-original-look :ref="setIntroRef" v-reveal data-reveal="up" aria-label="メールアドレスをコピー" @click="copyEmail">
           <div class="contact-info-left"><i class="fa-solid fa-envelope"></i><span class="contact-name">Email</span></div>
           <span class="contact-username-pill">y.exe.1201</span>
         </button>
@@ -749,4 +750,19 @@ onUnmounted(() => {
   color: #82858f;
   font-variant-numeric: tabular-nums;
 }
+
+/* バイブ → 虹色リンク、押すと /slop へ */
+.slop-word {
+  display: inline-block;
+  background: linear-gradient(90deg, #ff3ec8, #ffd447, #3cff9e, #38c3ff, #b96bff, #ff3ec8);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-decoration: none;
+  animation: slop-gradient 1.6s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 62, 200, 0.8));
+}
+@keyframes slop-gradient { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .slop-word { animation: none; filter: none; } }
 </style>

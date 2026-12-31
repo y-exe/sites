@@ -61,16 +61,6 @@ const replayGreeting = () => {
     }, index * 34))
   })
 }
-const followLetters = (event: PointerEvent) => {
-  if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  greeting.value?.querySelectorAll<HTMLElement>('.greeting-letter').forEach(letter => {
-    const rect = letter.parentElement!.getBoundingClientRect()
-    const distance = event.clientX - (rect.left + rect.width / 2)
-    const strength = Math.max(0, 1 - Math.abs(distance) / 85)
-    springFor(letter).to({ lift: -18 * strength, tilt: distance / 7 * strength })
-  })
-}
-const resetLetters = () => letterSprings.forEach(spring => spring.to({ lift: 0, tilt: 0 }))
 watch([avatarVisible, documentVisibility], ([visible, visibility]) => {
   if (!visible || visibility !== 'visible') {
     avatarSpring?.jump({ lift: 0, tilt: 0, squash: 0 })
@@ -127,10 +117,10 @@ onUnmounted(() => { waveTimers.forEach(clearTimeout); avatarSpring?.stop(); lett
         </span>
         </button>
         </div>
-        <h2 :aria-label="greetingWords.map(word => word.text).join(' ')" ref="greeting" class="about-greeting section-title hover-highlight tw:mt-0! tw:mb-[0.35rem]! tw:w-fit tw:max-w-full tw:self-center tw:text-[2em]! tw:leading-[1.05]!" @pointermove="followLetters" @pointerleave="resetLetters" v-split-text>
+        <h2 :aria-label="greetingWords.map(word => word.text).join(' ')" ref="greeting" class="about-greeting section-title hover-highlight tw:mt-0! tw:mb-[0.35rem]! tw:w-fit tw:max-w-full tw:self-center tw:text-[2em]! tw:leading-[1.05]!" v-split-text>
           <template v-for="(word, wordIndex) in greetingWords" :key="word.text"><span class="greeting-word"><span v-for="(char, i) in word.text" :key="i" aria-hidden="true" class="char" :style="`--char-delay: ${(word.offset + i) * 50}ms`"><span class="greeting-letter">{{ char }}</span></span></span><span v-if="wordIndex < greetingWords.length - 1" aria-hidden="true" class="char greeting-space" :style="`--char-delay: ${(word.offset + word.text.length) * 50}ms`"><span class="greeting-letter">&nbsp;</span></span></template>
         </h2>
-        <p class="about-description hover-highlight tw:mt-0 tw:mb-[1.25em] tw:max-w-full tw:self-center tw:text-base tw:leading-[1.5] tw:text-[var(--text-muted-color)]" v-reveal>I am a 16 year old developer-wannabe.</p>
+        <p class="about-description hover-highlight tw:mt-0 tw:mb-[1.25em] tw:max-w-full tw:self-center tw:text-base tw:leading-[1.5] tw:text-[var(--text-muted-color)]" v-reveal>indie dev &amp; video editor</p>
         <div class="info-pills tw:flex tw:flex-wrap tw:justify-center tw:gap-[0.8em]">
           <span v-reveal class="tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow,color] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:text-[var(--active-text)] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><i class="fa-solid fa-user"></i> He/Him</span>
           <span v-reveal id="about-time" class="info-time-pill tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow,color] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:text-[var(--active-text)] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><i class="fa-solid fa-clock" aria-hidden="true"></i> JST - {{ currentJstTime }}<button ref="timeTrigger" class="info-time-trigger" type="button" aria-label="日本時間と端末の時差を見る" aria-haspopup="dialog" aria-controls="jst-time-details" :aria-expanded="timeDetailsOpen" data-tooltip="時刻と時差を見る" @click="timeDetailsOpen = !timeDetailsOpen"></button></span>

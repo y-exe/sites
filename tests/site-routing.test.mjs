@@ -46,13 +46,36 @@ test('legacy links and trailing slashes normalize to the new URLs', () => {
 
 test('portfolio URLs serve the app shell and gallery assets keep their own response', async () => {
   const fetched = []
-  const pages = ['/project', '/project/sites', '/about']
-  for (const path of [...pages, '/project/sites/1.png', '/project/sites/describe.txt', '/project/_payload.json']) {
+  const pages = ['/project', '/about']
+  const paths = [...pages, '/project/sites/1.png', '/project/sites/describe.txt', '/project/_payload.json']
+  for (const path of paths) {
     const response = await onRequest({ request: request(path), env: { ASSETS: { fetch: async req => { fetched.push(new URL(req.url).pathname); return new Response('shell') } } }, next: async () => new Response('asset') })
     assert.equal(await response.text(), pages.includes(path) ? 'shell' : 'asset')
     assert.ok(response.headers.get('Onion-Location').endsWith(path))
   }
-  assert.deepEqual(fetched, ['/project/', '/200', '/about/'])
+  assert.deepEqual(fetched, ['/project/', '/about/'])
+})
+
+test('project pages 404 on invalid slugs or unknown repos, prerendered pages otherwise', async () => {
+  const env = { GITHUB_TOKEN: 'token', ASSETS: { fetch: async req => new URL(req.url).pathname.endsWith('/') ? new Response('page') : new Response('missing', { status: 404 }) } }
+  const fetchCalls = []
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async url => { fetchCalls.push(String(url)); return Response.json({ private: false }) }
+  try {
+    // 正しい slug + 公開リポジトリ → prerender 済みページを返す
+    const page = await onRequest({ request: request('/project/sites'), env, next: async () => new Response('shell') })
+    assert.equal(await page.text(), 'page')
+    assert.equal(fetchCalls.length, 1, 'visibility check hits the GitHub API once')
+    // 存在しないリポジトリ → 404
+    globalThis.fetch = async () => new Response('nope', { status: 404 })
+    assert.equal((await onRequest({ request: request('/project/nope'), env, next: async () => new Response('shell') })).status, 404)
+    // 不正な slug → API を叩かずに 404
+    fetchCalls.length = 0
+    assert.equal((await onRequest({ request: request('/project/..%2Fetc'), env, next: async () => new Response('shell') })).status, 404)
+    assert.equal(fetchCalls.length, 0)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
 })
 
 test('public project websites resolve from fixed-owner metadata', async () => {

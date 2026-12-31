@@ -49,7 +49,7 @@ const info = [
   `  ${color('#6da7f2', 'Tino')}${muted('@')}${color('#a0b1ed', 'yexe.net')}`,
   `  ${muted('───────────────────────')}`,
   keyValue('User', color('#6da7f2', 'y_exe')),
-  keyValue('Role', 'developer-wannabe'),
+  keyValue('Role', 'indie dev & video editor'),
   keyValue('Location', 'Fukuoka, Japan'),
   '',
   keyValue('IDEs', 'VSCode · IntelliJ IDEA · Vim'),
@@ -79,7 +79,7 @@ const wgetDownload = [
   'y_exe / yexe.net',
   '=================',
   '',
-  'Role: developer-wannabe',
+  'Role: indie dev & video editor',
   'Location: Fukuoka, Japan',
   '',
   'IDEs: VS Code, IntelliJ IDEA, Vim',
@@ -106,7 +106,7 @@ const httpiePage = JSON.stringify({
   person: {
     handle: 'y_exe',
     greeting: "(*'▽')",
-    role: 'developer-wannabe',
+    role: 'indie dev & video editor',
     location: 'Fukuoka, Japan'
   },
   toolkit: {

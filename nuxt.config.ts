@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import { contactDestinations } from './utils/site-links'
+import { fetchPublicRepos } from './server/utils/repos'
 
 export default defineNuxtConfig({
   hooks: {
@@ -11,6 +12,13 @@ export default defineNuxtConfig({
         { name: 'project-detail', path: '/project/:project', file: index.file },
         { name: 'about', path: '/about', file: index.file },
       )
+    },
+    // クローラーは router.push リンクを追えないため、公開リポジトリの
+    // 詳細ページと OG 画像を明示的に prerender する。
+    async 'nitro:build:before'(nitro) {
+      for (const repo of await fetchPublicRepos(process.env.GITHUB_TOKEN)) {
+        nitro.options.prerender.routes.push(`/project/${repo.name}`, `/project/${repo.name}/og.png`)
+      }
     }
   },
   compatibilityDate: '2024-04-03',
@@ -60,7 +68,7 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/webp', href: '/icon.webp' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@500;700&family=Orbitron:wght@400;700&family=Zen+Maru+Gothic:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap' },
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@500;700&family=Montserrat:wght@500;600;700&family=Orbitron:wght@400;700&family=Zen+Maru+Gothic:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap' },
         { rel: 'preconnect', href: 'https://cdnjs.cloudflare.com' },
         { rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css' },
         { rel: 'preconnect', href: 'https://cdn.jsdelivr.net' },

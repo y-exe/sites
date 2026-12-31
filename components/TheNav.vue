@@ -36,6 +36,6 @@ const scrollToAnchor = useSectionNavigation(() => props.lenis)
       <a class="tw:bg-none tw:text-[1.1rem] tw:font-bold tw:text-[var(--active-text)] tw:no-underline tw:transition-colors tw:duration-[400ms] tw:[font-family:var(--font-display)]" data-selection="projects" :aria-current="activeSection === 'projects' ? 'location' : undefined" href="/project" @click="scrollToAnchor($event, '#projects')">Projects</a>
       <a class="tw:bg-none tw:text-[1.1rem] tw:font-bold tw:text-[var(--active-text)] tw:no-underline tw:transition-colors tw:duration-[400ms] tw:[font-family:var(--font-display)]" data-selection="about" :aria-current="activeSection === 'about' ? 'location' : undefined" href="/about" @click="scrollToAnchor($event, '#about')">About</a>
     </SelectionTrack>
-    <div class="nav-theme-controls"><SoundControls /><ThemeControls :is-dark-mode="isDarkMode" @toggle-theme="emit('toggle-theme')" /></div>
+    <div class="nav-theme-controls"><SoundControls /><ThemeControls :is-dark-mode="isDarkMode" @toggle-theme="emit('toggle-theme', $event)" /></div>
   </nav>
 </template>

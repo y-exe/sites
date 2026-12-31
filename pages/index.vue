@@ -9,39 +9,6 @@ import { PROJECT_THEME_LINE, projectThemeActive } from '~/utils/portfolio-naviga
 
 definePageMeta({ key: 'portfolio' })
 
-useSeoMeta({
-  title: "yexe/(*'▽') Portfolio | yexe.net",
-  description: "y_exe (yexe) のポートフォリオ。開発したプロジェクト、使用技術 (Python, TypeScript, Next.js等)、各種SNSへのリンクを掲載しています。",
-  author: 'y_exe',
-  ogTitle: "y_exe's Portfolio",
-  ogDescription: "y_exe (yexe) のポートフォリオサイト。",
-  ogType: 'website',
-  ogUrl: 'https://yexe.net/',
-  ogImage: 'https://yexe.net/icon.webp',
-  ogSiteName: 'yexe.net',
-  twitterCard: 'summary_large_image',
-  twitterSite: '@y__exe',
-})
-
-useHead({
-  htmlAttrs: { lang: 'ja' },
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "ProfilePage",
-        "mainEntity": {
-          "@type": "Person",
-          "name": "y_exe",
-          "image": "https://yexe.net/icon.webp",
-          "url": "https://yexe.net"
-        }
-      })
-    }
-  ]
-})
-
 const isLoading = ref(true)
 const isFadeOut = ref(false)
 const loadingProgress = ref(0)
@@ -94,6 +61,71 @@ const { data: fetchedProjects, status: projectStatus, refresh: refreshProjects }
   server: true
 })
 const projects = useProjectResults(fetchedProjects, projectStatus)
+
+// /project/<name> 用のメタ情報。prerender 時点で HTML に焼き込まれる。
+const route = useRoute()
+const canonicalUrl = computed(() => {
+  const path = route.path.replace(/\/+$/, '') || '/'
+  return `https://yexe.net${path}`
+})
+const detailProject = computed(() => {
+  const name = typeof route.params.project === 'string' ? route.params.project : null
+  return name ? projects.value.find(project => project.name === name) ?? null : null
+})
+const detailDescription = computed(() => detailProject.value?.description || null)
+const homeDescription = "y_exe (yexe) のポートフォリオ。開発したプロジェクト、使用技術 (Python, TypeScript, Next.js等)、各種SNSへのリンクを掲載しています。"
+
+useSeoMeta({
+  title: () => detailProject.value ? `${detailProject.value.name} | yexe.net` : "yexe/(*'▽') Portfolio | yexe.net",
+  description: () => detailDescription.value || homeDescription,
+  author: 'y_exe',
+  ogTitle: () => detailProject.value ? detailProject.value.name : "y_exe's Portfolio",
+  ogDescription: () => detailDescription.value || "y_exe (yexe) のポートフォリオサイト。",
+  ogType: 'website',
+  ogUrl: canonicalUrl,
+  ogImage: () => detailProject.value ? `https://yexe.net/project/${detailProject.value.name}/og.png` : 'https://yexe.net/icon.webp',
+  ogSiteName: 'yexe.net',
+  twitterCard: 'summary_large_image',
+  twitterSite: '@y__exe',
+})
+
+useHead({
+  htmlAttrs: { lang: 'ja' },
+  link: [{ rel: 'canonical', href: canonicalUrl }],
+  script: [
+    {
+      type: 'application/ld+json',
+      // ホーム等は ProfilePage、/project/<name> は SoftwareApplication を出す。
+      innerHTML: computed(() => {
+        const project = detailProject.value
+        if (project) {
+          return JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            'name': project.name,
+            ...(project.description ? { description: project.description } : {}),
+            'applicationCategory': 'DeveloperApplication',
+            'operatingSystem': 'Web',
+            'url': `https://yexe.net/project/${project.name}`,
+            'image': `https://yexe.net/project/${project.name}/og.png`,
+            'author': { '@type': 'Person', 'name': 'y_exe', 'url': 'https://yexe.net/' },
+            'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' }
+          })
+        }
+        return JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          'mainEntity': {
+            '@type': 'Person',
+            'name': 'y_exe',
+            'image': 'https://yexe.net/icon.webp',
+            'url': 'https://yexe.net'
+          }
+        })
+      })
+    }
+  ]
+})
 
 const startIntroSequence = () => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -214,7 +246,7 @@ onMounted(() => {
     <SiteTooltip />
     <PlayLab />
 
-    <a href="/" id="back-to-top" aria-label="トップに戻る" data-tooltip="トップに戻る" :tabindex="isScrolledEnough ? 0 : -1" :class="{ 'visible': isScrolledEnough }" @click="scrollToAnchor($event, '#top')">
+    <a href="/" id="back-to-top" aria-label="トップに戻る" :tabindex="isScrolledEnough ? 0 : -1" :class="{ 'visible': isScrolledEnough }" @click="scrollToAnchor($event, '#top')">
       <SiteIcon name="up" :size="22"/>
     </a>
   </div>

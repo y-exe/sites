@@ -1,6 +1,6 @@
 import { isTerminalClient, terminalPageFor } from '../utils/terminal-page.ts'
 import { isPortfolioPath } from '../utils/site-links.ts'
-import { siteRouteResponse, projectWebsiteResponse } from '../utils/site-routing.ts'
+import { projectPageResponse, siteRouteResponse, projectWebsiteResponse } from '../utils/site-routing.ts'
 
 interface Context {
   request: Request
@@ -32,7 +32,9 @@ const securityHeaders: Record<string, string> = {
 
 export const onRequest = async ({ request, env, next }: Context) => {
   const url = new URL(request.url)
-  let response = siteRouteResponse(request) || await projectWebsiteResponse(request, env.GITHUB_TOKEN)
+  let response = siteRouteResponse(request)
+    || await projectWebsiteResponse(request, env.GITHUB_TOKEN)
+    || await projectPageResponse(request, env.ASSETS, env.GITHUB_TOKEN)
   if (!response) {
     if (url.pathname === '/' && isTerminalClient(request.headers.get('user-agent') || '')) {
       const terminal = terminalPageFor(request.headers.get('user-agent') || '')

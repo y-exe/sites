@@ -84,10 +84,12 @@ test('sound follows activation and copy results, respects mute, and cleans up li
   assert.deepEqual(played, ['tap', 'tap', 'success'])
   element = host({}, 'modal-close-btn'); click()
   assert.equal(played.at(-1), 'close')
+  // ボタン/リンク以外のクリックでは音を鳴らさない
+  const beforeNonInteractive = played.length
   element = { ...host(), closest: () => null }; click()
-  assert.equal(played.at(-1), 'tap')
+  assert.equal(played.length, beforeNonInteractive)
   element = { ...host({}, 'project-modal-overlay'), closest: () => null }; click()
-  assert.equal(played.at(-1), 'close')
+  assert.equal(played.length, beforeNonInteractive)
   const beforeMute = played.length
   enabled.value = false
   assert.equal(cancels, 1)

@@ -16,16 +16,6 @@ const springFor = (el: HTMLElement) => {
   }
   return spring
 }
-const follow = (event: PointerEvent) => {
-  if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  root.value?.querySelectorAll<HTMLElement>('.face-letter').forEach(el => {
-    const rect = el.parentElement!.getBoundingClientRect()
-    const distance = event.clientX - rect.left - rect.width / 2
-    const weight = Math.max(0, 1 - Math.abs(distance) / 80)
-    springFor(el).to({ lift: -16 * weight, tilt: distance / 8 * weight })
-  })
-}
-const reset = () => springs.forEach(spring => spring.to({ lift: 0, tilt: 0 }))
 let waveGeneration = 0
 const wave = async () => {
   const generation = ++waveGeneration
@@ -47,7 +37,7 @@ watch([visible, documentVisibility], ([inView, visibility]) => {
 onUnmounted(() => { waveGeneration++; timers.forEach(clearTimeout); springs.forEach(spring => spring.stop()) })
 </script>
 <template>
-  <button ref="root" class="elastic-face" :class="{ 'face-asleep': sleeping }" type="button" :aria-label="sleeping ? '顔文字を起こす' : '顔文字の表情を変える'" @pointermove="follow" @pointerleave="reset" @click="wave">
+  <button ref="root" class="elastic-face" :class="{ 'face-asleep': sleeping }" type="button" :aria-label="sleeping ? '顔文字を起こす' : '顔文字の表情を変える'" @click="wave">
     <Transition name="mood-change"><span :key="face" class="face-expression"><span v-for="(char, i) in face!.split('')" :key="i" class="char" :style="`--char-delay: ${i*50}ms`"><span class="face-letter">{{ char }}</span></span></span></Transition>
   </button>
 </template>

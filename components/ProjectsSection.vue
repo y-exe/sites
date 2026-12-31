@@ -178,6 +178,8 @@ const decodeReadme = (content: string) => {
 const selectedProjectImages = computed(() => selectedProject.value ? projectDetails.value[selectedProject.value.id]?.images || projectImages(selectedProject.value) : [])
 const currentProjectImage = computed(() => selectedProjectImages.value[currentProjectImageIndex.value] || '/notfrond.png')
 const expandedImage = computed(() => isImageViewerOpen.value ? currentProjectImage.value : null)
+// ローカル画像は 16:9、GitHub OG 画像フォールバックは 2:1
+const galleryAspect = computed(() => currentProjectImage.value.startsWith('/project/') ? 16 / 9 : 2)
 
 const changeProjectImage = (direction: number, restartTimer = true) => {
   const images = selectedProjectImages.value
@@ -193,6 +195,12 @@ const gallerySwipe = useGallerySwipe(() => selectedProjectImages.value.length > 
 const { style: gallerySwipeStyle, dragging: galleryDragging } = gallerySwipe
 watch(galleryDragging, () => startProjectCarousel())
 
+const openViewerFromImage = (event: MouseEvent) => {
+  if (galleryImageBusy.value || expandedImage.value) return
+  const target = event.target as Element
+  if (!target.closest('.gallery-image-content') || target.closest('button, a')) return
+  isImageViewerOpen.value = true
+}
 const selectProjectImage = (index: number) => {
   if (currentProjectImageIndex.value === index) return
   galleryImageBusy.value = true
@@ -392,12 +400,12 @@ onUnmounted(() => {
                   </component>
                 </div>
                 <ProjectDescription v-if="projectDetails[selectedProject.id]?.description" :source="projectDetails[selectedProject.id].description" class="project-modal-description project-modal-description-in tw:mt-0 tw:mb-5 tw:text-[0.96rem] tw:leading-[1.7] tw:text-[var(--text-muted-color)]" />
-                <div v-if="selectedProjectImages.length" class="gallery-interaction" @pointerenter="interactWithCarousel(true)" @pointerleave="interactWithCarousel(false)" @focusin="focusCarousel" @focusout="focusCarousel" @keydown="galleryKeyboard"><div class="project-gallery project-gallery-in tw:relative tw:grid tw:h-[min(52vh,26rem)] tw:place-items-center tw:overflow-hidden tw:rounded-[0.8rem] tw:bg-[var(--pill-bg-color)] tw:max-sm:h-auto tw:max-sm:aspect-video" aria-label="プロジェクト画像" @pointerdown="gallerySwipe.start" @pointermove="gallerySwipe.move" @pointerup="gallerySwipe.end" @pointercancel="gallerySwipe.cancel" @lostpointercapture="gallerySwipe.cancel" @click.capture="gallerySwipe.click" @dragstart.prevent :style="{ '--gallery-direction': imageDirection }">
+                <div v-if="selectedProjectImages.length" class="gallery-interaction" @pointerenter="interactWithCarousel(true)" @pointerleave="interactWithCarousel(false)" @focusin="focusCarousel" @focusout="focusCarousel" @keydown="galleryKeyboard"><div class="project-gallery project-gallery-in tw:relative tw:grid tw:h-auto tw:max-h-[min(52vh,26rem)] tw:mx-auto tw:place-items-center tw:overflow-hidden tw:rounded-[0.8rem] tw:bg-[var(--pill-bg-color)]" :style="{ aspectRatio: galleryAspect, maxWidth: `calc(min(52vh, 26rem) * ${galleryAspect})`, '--gallery-direction': imageDirection }" aria-label="プロジェクト画像" @pointerdown="gallerySwipe.start" @pointermove="gallerySwipe.move" @pointerup="gallerySwipe.end" @pointercancel="gallerySwipe.cancel" @lostpointercapture="gallerySwipe.cancel" @click.capture="gallerySwipe.click" @click="openViewerFromImage" @dragstart.prevent>
                   <ProjectGalleryImage class="gallery-swipe-image" :class="{ 'can-swipe': selectedProjectImages.length > 1, 'is-dragging': galleryDragging }" :style="gallerySwipeStyle" :src="currentProjectImage" :alt="`${selectedProject.name} の画像 ${currentProjectImageIndex + 1}`" @busy="galleryImageBusy = $event" />
-                  <button ref="galleryExpand" type="button" class="icon-button gallery-expand" :disabled="galleryImageBusy" aria-label="画像を拡大" data-tooltip="画像を拡大" @click="isImageViewerOpen = true"><SiteIcon name="expand" :size="18"/></button><span v-if="selectedProjectImages.length > 1 && carouselPlaying" :key="`${currentProjectImageIndex}-${carouselCycle}`" class="project-gallery-progress" :class="{ 'is-paused': carouselInteracting || galleryImageBusy }" aria-hidden="true"></span>
+                  <button ref="galleryExpand" type="button" class="icon-button gallery-expand" :disabled="galleryImageBusy" aria-label="画像を拡大" data-tooltip="画像を拡大" @click="isImageViewerOpen = true"><SiteIcon name="expand" :size="18"/></button>
                   <button v-if="selectedProjectImages.length > 1" class="project-gallery-arrow project-gallery-arrow-prev" type="button" aria-label="前の画像" data-tooltip="前の画像" @click="changeProjectImage(-1)"><SiteIcon name="chevron" :size="20" class="chevron-prev"/></button>
                   <button v-if="selectedProjectImages.length > 1" class="project-gallery-arrow project-gallery-arrow-next" type="button" aria-label="次の画像" data-tooltip="次の画像" @click="changeProjectImage(1)"><SiteIcon name="chevron" :size="20" class="chevron-next"/></button>
-                  <div v-if="selectedProjectImages.length > 1" class="gallery-controls"><span class="gallery-count" :aria-live="carouselPlaying && !carouselInteracting ? 'off' : 'polite'">{{ currentProjectImageIndex + 1 }} / {{ selectedProjectImages.length }}</span><button type="button" class="icon-button gallery-play" :aria-label="carouselPlaying ? '自動再生を停止' : '自動再生を開始'" :data-tooltip="carouselPlaying ? '自動再生を停止' : '自動再生を開始'" :aria-pressed="carouselPlaying" @click="toggleCarousel"><SiteIcon :name="carouselPlaying ? 'pause' : 'play'" :size="16"/></button></div>
+                  <div v-if="selectedProjectImages.length > 1" class="gallery-controls"><span v-if="carouselPlaying" :key="`${currentProjectImageIndex}-${carouselCycle}`" class="gallery-controls-progress" :class="{ 'is-paused': carouselInteracting || galleryImageBusy }" aria-hidden="true"></span><span class="gallery-count" :aria-live="carouselPlaying && !carouselInteracting ? 'off' : 'polite'">{{ currentProjectImageIndex + 1 }} / {{ selectedProjectImages.length }}</span><button type="button" class="icon-button gallery-play" :aria-label="carouselPlaying ? '自動再生を停止' : '自動再生を開始'" :data-tooltip="carouselPlaying ? '自動再生を停止' : '自動再生を開始'" :aria-pressed="carouselPlaying" @click="toggleCarousel"><SiteIcon :name="carouselPlaying ? 'pause' : 'play'" :size="16"/></button></div>
                 </div>
                 <div v-if="selectedProjectImages.length > 1" ref="galleryThumbnails" class="gallery-thumbnails" role="group" aria-label="画像を選ぶ" data-no-ripple><button v-for="(image, index) in selectedProjectImages" :key="`${image}-${index}`" type="button" :aria-label="`${index + 1} 枚目を表示`" :aria-pressed="currentProjectImageIndex === index" @click="selectProjectImage(index)"><img :src="image" alt="" loading="lazy" /><span class="gallery-thumbnail-index">{{ index + 1 }}</span></button></div></div>
                 <div v-else class="project-gallery-empty project-gallery-in"><SiteIcon name="image" :size="22"/><span>画像はありません</span></div>

@@ -1,0 +1,10 @@
+# Cloudflare Pages headers. HTML gets short edge caching (s-maxage) with
+# stale-while-revalidate; hashed build assets are immutable.
+/*
+  Cache-Control: public, s-maxage=60, stale-while-revalidate=300
+
+/_nuxt/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/slop/*
+  Cache-Control: public, max-age=86400

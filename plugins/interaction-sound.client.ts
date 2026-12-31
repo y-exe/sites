@@ -16,7 +16,8 @@ export default defineNuxtPlugin(nuxtApp => {
     if (document.querySelector('.page-404')) return
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
     const target = event.target as Element | null
-    const host = target?.closest<HTMLElement>('button, a[href], [role="button"]') || target
+    // 音を鳴らすのはボタン・リンクなど実際に押せる要素だけ (本文や余白のクリックでは鳴らさない)
+    const host = target?.closest<HTMLElement>('button, a[href], [role="button"]')
     if (!host || host.closest('[inert], .nuxt-devtools-anchor') || host.matches(':disabled, [aria-disabled="true"]') || document.querySelector('#loading')) return
     if (host.hasAttribute('data-sound-toggle')) return
     if (!enabled.value) return

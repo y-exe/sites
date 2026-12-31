@@ -1,6 +1,7 @@
 import { contactDestinations, discordUserId, isPortfolioPath, projectPath } from './site-links.ts'
 
 const repoNameIsValid = (name: string) => name.length <= 100 && name !== '.' && name !== '..' && /^[A-Za-z0-9_.-]+$/.test(name)
+export { repoNameIsValid }
 const redirect = (request: Request, destination: string, status = 302) => new Response(null, {
   status, headers: { Location: destination, 'Cache-Control': status === 308 ? 'public, max-age=300' : 'no-store' },
 })
@@ -55,4 +56,45 @@ export async function projectWebsiteResponse(request: Request, token?: string, f
     if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) return new Response('Not found', { status: 404 })
     return redirect(request, target.href)
   } catch { return new Response('Project website temporarily unavailable', { status: 503 }) }
+}
+
+// /project/<name> must return real 404s for unknown or invalid slugs instead of
+// the SPA shell (soft 404). Public repos are served from their prerendered page
+// (baked meta tags); anything else falls back to the /200 shell.
+const repoVisibilityCache = new Map<string, { value: boolean; expires: number }>()
+const CACHE_TTL_MS = 5 * 60_000
+
+export async function projectPageResponse(
+  request: Request,
+  assets: { fetch(request: Request): Promise<Response> },
+  token?: string,
+  fetcher: typeof fetch = (input, options) => globalThis.fetch(input, options)
+): Promise<Response | null> {
+  if (!['GET', 'HEAD'].includes(request.method)) return null
+  const url = new URL(request.url)
+  const match = url.pathname.replace(/\/$/, '').match(/^\/project\/([^/]+)$/)
+  if (!match) return null
+  const name = match[1]!
+  if (name === '_payload.json') return null // Nuxt payload file, not a project page.
+  if (!repoNameIsValid(name)) return new Response('Not found', { status: 404 })
+
+  const cached = repoVisibilityCache.get(name)
+  const isPublic = cached && cached.expires > Date.now() ? cached.value : await (async () => {
+    if (!token) return false
+    try {
+      const response = await fetcher(`https://api.github.com/repos/y-exe/${name}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'yexe-net', 'X-GitHub-Api-Version': '2022-11-28' },
+        signal: AbortSignal.timeout(10_000)
+      })
+      return response.ok && (await response.json() as { private?: boolean }).private === false
+    } catch {
+      return false
+    }
+  })()
+  repoVisibilityCache.set(name, { value: isPublic, expires: Date.now() + CACHE_TTL_MS })
+  if (!isPublic) return new Response('Not found', { status: 404 })
+
+  const page = await assets.fetch(new Request(new URL(`${url.pathname.replace(/\/$/, '')}/`, url), request))
+  if (page.ok) return page
+  return assets.fetch(new Request(new URL('/200', url), request))
 }
