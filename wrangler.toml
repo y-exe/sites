@@ -10,3 +10,6 @@ database_id = "3b72aa96-0fe2-4f6e-9a71-9294124cddd7"
 [[kv_namespaces]]
 binding = "MEDIA"
 id = "3b26b30e33bd4c66b30e44b0f0fa8bbe"
+
+[vars]
+GA_ID = "G-LWCHG1MC9H"
