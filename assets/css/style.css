@@ -799,26 +799,6 @@ main {
     0 3px 19px rgba(0, 0, 0, 0.95);
 }
 
-.project-commit-trend {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1;
-  width: 100%;
-  height: 3.1rem;
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.project-commit-trend polyline {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.8;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.65));
-}
-
 .project-updated i {
   margin-right: 0.2rem;
 }
@@ -1049,8 +1029,7 @@ body.project-modal-open {
 .project-card[data-reveal] .project-image-media,
 .project-card[data-reveal] .project-heading,
 .project-card[data-reveal] .project-shields,
-.project-card[data-reveal] .project-link-icon,
-.project-card[data-reveal] .project-commit-trend {
+.project-card[data-reveal] .project-link-icon {
   opacity: 0;
 }
 
@@ -1068,10 +1047,6 @@ body.project-modal-open {
 
 .project-card[data-reveal].is-visible .project-link-icon {
   animation: project-card-icon-in 0.52s 0.43s both cubic-bezier(0.22, 1.45, 0.36, 1);
-}
-
-.project-card[data-reveal].is-visible .project-commit-trend {
-  animation: project-card-trend-in 1.05s 0.48s both var(--ease-out-expo);
 }
 
 @keyframes project-card-media-in {
@@ -1104,17 +1079,6 @@ body.project-modal-open {
   to {
     opacity: 1;
     transform: translate(0, 0) scale(1);
-  }
-}
-
-@keyframes project-card-trend-in {
-  from {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
   }
 }
 

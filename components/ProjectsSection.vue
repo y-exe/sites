@@ -16,7 +16,6 @@ type RepoMeta = {
 }
 type ProjectDetails = {
   shields: ProjectShield[]
-  commitTrend: string
   content: string
   contentLoaded: boolean
   repo: RepoMeta | null
@@ -28,43 +27,27 @@ const projectLinkCopied = ref(false)
 let projectLinkTimer: ReturnType<typeof setTimeout> | undefined
 let linkedProjectName: string | null = null
 const selectedTag = ref('all')
-const projectGrid = ref<HTMLElement | null>(null)
-const projectGridHeight = ref<string>()
-const isFiltering = ref(false)
-let filterMotionTimer: ReturnType<typeof setTimeout> | undefined
+const hasFiltered = ref(false)
+const filterColumns = ref(3)
+let filterResizeFrame = 0
+const readFilterColumns = () => {
+  const width = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280
+  return width > 900 ? 3 : width > 600 ? 2 : 1
+}
+const handleFilterResize = () => {
+  if (filterResizeFrame) return
+  filterResizeFrame = requestAnimationFrame(() => {
+    filterResizeFrame = 0
+    filterColumns.value = readFilterColumns()
+  })
+}
 watch(
   selectedTag,
   () => {
-    isFiltering.value = true
-    clearTimeout(filterMotionTimer)
-    filterMotionTimer = setTimeout(() => {
-      isFiltering.value = false
-    }, 750)
+    hasFiltered.value = true
   },
   { flush: 'sync' },
 )
-useResizeObserver(projectGrid, (entries) => {
-  const height = entries[0]?.borderBoxSize[0]?.blockSize
-  if (height !== undefined) projectGridHeight.value = `${height}px`
-})
-const lockProjectResult = (element: Element) => {
-  const el = element as HTMLElement
-  const rect = el.getBoundingClientRect()
-  const parent = el.parentElement?.getBoundingClientRect()
-  if (!parent) return
-  Object.assign(el.style, {
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-    left: `${rect.left - parent.left}px`,
-    top: `${rect.top - parent.top}px`,
-  })
-  el.inert = true
-}
-const releaseProjectResult = (element: Element) => {
-  const el = element as HTMLElement
-  Object.assign(el.style, { width: '', height: '', left: '', top: '' })
-  el.inert = false
-}
 const projectTagFilters = computed(() => getProjectTagCounts(props.projects || []))
 const filteredProjects = computed(() => {
   return (props.projects || []).filter(
@@ -159,7 +142,6 @@ const relativeUpdate = (date: string) => {
 const updateDetails = (project: Project, patch: Partial<ProjectDetails>) => {
   const current = projectDetails.value[project.id] || {
     shields: [],
-    commitTrend: '',
     content: '',
     contentLoaded: project.readmeSource !== 'github' || !project.repo,
     repo: null,
@@ -372,37 +354,10 @@ watch(selectedProject, () => {
   isImageViewerOpen.value = false
 })
 
-const getCommitTrend = async (repo: string, retry = 0): Promise<string> => {
-  try {
-    const response = await fetch(`/api/github?${new URLSearchParams({ resource: 'commit-activity', repo })}`)
-    if (response.status === 202 && retry < 2) {
-      await new Promise((resolve) => setTimeout(resolve, 1_000))
-      return getCommitTrend(repo, retry + 1)
-    }
-    if (!response.ok) return ''
-    const activity = await response.json()
-    if (!Array.isArray(activity) || !activity.length) return ''
-    const weeklyCounts = activity.map((week: { total?: number }) => week.total || 0)
-    const maxCount = Math.max(1, ...weeklyCounts)
-    return weeklyCounts
-      .map((count, index) => {
-        const x = (index / (weeklyCounts.length - 1)) * 100
-        const y = 22 - (count / maxCount) * 19
-        return `${x.toFixed(2)},${y.toFixed(2)}`
-      })
-      .join(' ')
-  } catch {
-    return ''
-  }
-}
-
 const loadProjectMeta = async (project: Project) => {
   updateDetails(project, {})
   if (!project.repo) return
   const repo = project.repo
-  void getCommitTrend(repo).then((commitTrend) => {
-    if (commitTrend) updateDetails(project, { commitTrend })
-  })
   try {
     const meta = (await githubRequest('repo', repo)) as RepoMeta
     if (meta && typeof meta === 'object') updateDetails(project, { repo: meta })
@@ -466,6 +421,8 @@ onMounted(() => {
     },
     { immediate: true },
   )
+  filterColumns.value = readFilterColumns()
+  window.addEventListener('resize', handleFilterResize, { passive: true })
 })
 
 watch(selectedProject, (project) => {
@@ -491,7 +448,8 @@ watch(selectedProject, (project) => {
 
 onUnmounted(() => {
   clearTimeout(projectLinkTimer)
-  clearTimeout(filterMotionTimer)
+  window.removeEventListener('resize', handleFilterResize)
+  if (filterResizeFrame) cancelAnimationFrame(filterResizeFrame)
   window.removeEventListener('pointermove', updateProjectHeroParallax)
   stopProjectCarousel()
   if (import.meta.client) document.body.classList.remove('project-modal-open')
@@ -509,18 +467,16 @@ onUnmounted(() => {
       <ProjectTagFilter :active="selectedTag" :tags="projectTagFilters" :total="projects.length" @select="selectedTag = $event" />
     </div>
     <div v-if="status === 'error'" class="project-request-error" role="status"><SiteIcon name="alert" :size="20"/><p>{{ projects?.length ? '一覧を更新できませんでした。前回取得した内容を表示しています。' : 'プロジェクトを読み込めませんでした。' }}</p><button type="button" class="filter-reset" @click="emit('retry')"><SiteIcon name="replay" :size="16"/>再読み込み</button></div>
-    <div v-if="status !== 'error' || projects?.length" class="project-results-stage" :class="{ 'is-filtering': isFiltering }" :style="{ height: projectGridHeight }">
-    <div ref="projectGrid">
+    <div v-if="status !== 'error' || projects?.length" class="project-results-stage">
     <div v-if="(status === 'pending' || status === 'idle') && (!projects || projects.length === 0)" class="projects-grid tw:grid tw:w-full tw:gap-6"><p class="project-loading-label" role="status">プロジェクトを読み込んでいます...</p><div v-for="placeholder in 6" :key="`loading-${placeholder}`" class="project-skeleton" aria-hidden="true"><span></span><span></span></div></div>
     <p v-else-if="!projects || projects.length === 0">公開されているプロジェクトはありません。</p>
-    <TransitionGroup v-else name="project-filter" tag="div" class="projects-grid tw:grid tw:w-full tw:gap-6" @before-leave="lockProjectResult" @after-leave="releaseProjectResult" @leave-cancelled="releaseProjectResult">
-      <div v-if="!filteredProjects.length" key="no-results" class="project-empty"><SiteIcon name="search" :size="26"/><p>一致するプロジェクトがありません。</p><button type="button" class="filter-reset" @click="resetProjectFilters">絞り込みを解除</button></div>
-      <div v-for="(project, index) in filteredProjects" :key="project.id" class="project-card-slot" :style="{ '--project-filter-delay': `${Math.min(index, 5) * 45}ms` }">
-      <button type="button" class="project-card tw:flex tw:flex-col tw:text-left tw:no-underline tw:bg-[var(--card-bg-color)] tw:border tw:border-[var(--card-border-color)] tw:text-inherit tw:shadow-[0_4px_15px_var(--shadow-color)] tw:hover:shadow-[0_12px_25px_var(--shadow-hover-color)]" :style="{ '--project-reveal-delay': `${Math.min(index, 5) * 65}ms` }" :aria-label="`${project.title} の詳細を開く`" v-reveal @click="openProject(project)">
+    <div v-else :key="selectedTag" class="projects-grid tw:grid tw:w-full tw:gap-6" :class="{ 'is-filtered': hasFiltered }">
+      <div v-if="!filteredProjects.length" class="project-empty"><SiteIcon name="search" :size="26"/><p>一致するプロジェクトがありません。</p><button type="button" class="filter-reset" @click="resetProjectFilters">絞り込みを解除</button></div>
+      <div v-for="(project, index) in filteredProjects" :key="project.id" class="project-card-slot" :style="{ '--project-filter-row': Math.floor(index / filterColumns), '--project-filter-col': index % filterColumns }">
+      <button type="button" class="project-card tw:flex tw:flex-col tw:text-left tw:no-underline tw:bg-[var(--card-bg-color)] tw:border tw:border-[var(--card-border-color)] tw:text-inherit tw:shadow-[0_4px_15px_var(--shadow-color)] tw:hover:shadow-[0_12px_25px_var(--shadow-hover-color)]" :style="{ '--project-reveal-delay': `${Math.min(index, 5) * 65}ms` }" :aria-label="`${project.title} の詳細を開く`" v-reveal.once @click="openProject(project)">
         <div class="project-image">
           <div class="project-image-media" :style="{ backgroundImage: `url(${projectThumbnail(project)})` }"></div>
           <div class="project-image-overlay"></div>
-          <svg v-if="projectDetails[project.id]?.commitTrend" class="project-commit-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline :points="projectDetails[project.id].commitTrend" /></svg>
           <div class="project-heading">
             <h3 class="tw:[font-family:var(--font-display)]">{{ project.title }}</h3>
             <p v-if="projectUpdatedAt(project)" class="project-updated">
@@ -531,7 +487,6 @@ onUnmounted(() => {
         </div>
       </button>
       </div>
-    </TransitionGroup>
     </div>
     </div>
     <Teleport to="body">

@@ -91,7 +91,6 @@ test('carousel gives each decoded image four seconds and pauses for interaction 
     assert.deepEqual(state().projectImages(project), ['https://opengraph.githubassets.com/2026-10-18/y-exe/AniCome'])
     state().projectDetails[50] = {
       shields: [],
-      commitTrend: '',
       content: '',
       contentLoaded: false,
       repo: { pushed_at: '2026-10-18T00:00:00Z' },
@@ -120,12 +119,12 @@ test('carousel gives each decoded image four seconds and pauses for interaction 
         title: 'sites',
         repo: 'sites',
         galleryMode: 'custom',
-        images: [1, 2, 3, 4].map((index) => `/project/sites/${index}.png`),
+        images: [1, 2, 3, 4].map((index) => `/media/projects/sites-${index}.png`),
         updatedLabel: '',
         updatedAt: '',
         tags: [],
       }),
-      [1, 2, 3, 4].map((index) => `/project/sites/${index}.png`),
+      [1, 2, 3, 4].map((index) => `/media/projects/sites-${index}.png`),
     )
   })
   const advance = async (ms) => {

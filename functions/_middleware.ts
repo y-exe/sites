@@ -66,8 +66,6 @@ export const onRequest = async ({ request, env, next }: Context) => {
         },
       })
     } else if (url.pathname !== '/' && isPortfolioPath(url.pathname) && ['GET', 'HEAD'].includes(request.method)) {
-      // /project/<name> shares a prefix with gallery assets. Fetch only the app shell;
-      // /project/<name>/*.png and describe.txt must still reach the asset server.
       const shell = url.pathname === '/about' ? '/about/' : url.pathname === '/project' ? '/project/' : '/200'
       response = await env.ASSETS.fetch(new Request(new URL(shell, url), request))
     } else response = await next()

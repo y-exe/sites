@@ -39,6 +39,13 @@ export default defineNuxtConfig({
     output: {
       publicDir: 'dist',
     },
+    // dev では本番の /media をプロキシする
+    devProxy: {
+      '/media': {
+        target: 'https://yexe.net/media',
+        changeOrigin: true,
+      },
+    },
   },
   devtools: { enabled: false },
   experimental: {

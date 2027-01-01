@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { renderProjectDescription } from '../utils/project-description.ts'
 
 test('project descriptions render the requested linked badge as an image', () => {
-  const source = readFileSync(new URL('../public/project/notice-selfbot/describe.txt', import.meta.url), 'utf8')
+  const source =
+    'いろんなSNSをまとめて通知できるようにする自分用Self-Bot。\nセルボなのでそれ以前だが　[![技術者倫理 厳守してない](https://img.shields.io/badge/技術者倫理-厳守してない-0a0a0a?style=for-the-badge&labelColor=ffffff)](https://技術者倫理.com)'
   const html = renderProjectDescription(source)
   assert.match(html, /<br>/)
   assert.match(

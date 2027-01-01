@@ -50,7 +50,7 @@ test('legacy links and trailing slashes normalize to the new URLs', () => {
 test('portfolio URLs serve the app shell and gallery assets keep their own response', async () => {
   const fetched = []
   const pages = ['/project', '/about']
-  const paths = [...pages, '/project/sites/1.png', '/project/sites/describe.txt', '/project/_payload.json']
+  const paths = [...pages, '/media/projects/site-1.png', '/project/_payload.json']
   for (const path of paths) {
     const response = await onRequest({
       request: request(path),

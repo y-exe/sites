@@ -1,5 +1,4 @@
 import type { Project } from '../../utils/projects'
-import seedProjects from '../data/projects-seed'
 
 const feedUrl = () => process.env.PROJECTS_FEED_URL || 'https://yexe.net/api/projects'
 let cache: { projects: Project[]; expires: number } | null = null
@@ -22,7 +21,7 @@ export async function fetchProjects(options: { force?: boolean } = {}): Promise<
       }
     }
   } catch {
-    // ビルド時に本番APIへ届かない場合は同梱シードで続行する
+    console.warn('[projects] プロジェクトフィードを取得できませんでした')
   }
-  return seedProjects
+  return []
 }

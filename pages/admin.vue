@@ -451,7 +451,7 @@ onMounted(() => {
                   {{ uploading ? 'アップロード中...' : '画像をアップロード' }}
                   <input class="admin-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple :disabled="uploading" @change="uploadImages" />
                 </label>
-                <input v-model="imageUrlInput" class="admin-input" placeholder="画像 URL（https://... または /project/.../*.png）" @keydown.enter.prevent="addImageUrl" />
+                <input v-model="imageUrlInput" class="admin-input" placeholder="画像 URL（https://... または /media/projects/...）" @keydown.enter.prevent="addImageUrl" />
                 <button class="admin-button" type="button" @click="addImageUrl">URL を追加</button>
               </div>
               <p class="admin-muted admin-hint">PNG / JPEG / WebP / GIF・8MB まで。表示順は上からです。</p>

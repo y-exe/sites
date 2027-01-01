@@ -5,7 +5,7 @@ import { useSharedObserver } from '~/composables/useSharedObserver'
 export default defineNuxtPlugin((nuxtApp) => {
   const { introElements, isHeaderIntroDone } = useIntro()
 
-  const { revealObserver, textObserver } = useSharedObserver().getObservers()
+  const { revealObserver, textObserver, onceRevealObserver } = useSharedObserver().getObservers()
   const isIntroElement = (el: HTMLElement) =>
     el.classList.contains('intro-sequence') || introElements.value.includes(el)
 
@@ -14,10 +14,14 @@ export default defineNuxtPlugin((nuxtApp) => {
       el.dataset.reveal = binding.arg || 'up'
       if (isHeaderIntroDone.value && isIntroElement(el)) el.classList.add('is-visible')
       if (!isIntroElement(el)) {
-        revealObserver?.observe(el)
+        const observer = binding.modifiers?.once ? onceRevealObserver : revealObserver
+        observer?.observe(el)
       }
     },
-    beforeUnmount: (el: HTMLElement) => revealObserver?.unobserve(el),
+    beforeUnmount: (el: HTMLElement) => {
+      revealObserver?.unobserve(el)
+      onceRevealObserver?.unobserve(el)
+    },
   })
 
   nuxtApp.vueApp.directive('split-text', {

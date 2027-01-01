@@ -571,30 +571,6 @@ html.dark-mode body.theme-2 {
     outline-color: var(--text-color-dark);
   }
 }
-.pgp-download-btn .download-arrow {
-  translate: 0 0;
-  transition: translate 0.5s var(--spring-settle, ease-out);
-}
-.pgp-download-btn:is(:focus-visible) .download-arrow {
-  translate: 0 2px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pgp-download-btn:is(:hover, :focus-visible) .download-arrow {
-    translate: 0 2px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pgp-download-btn:is(:focus-visible) .download-arrow {
-    transition: none;
-    translate: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .pgp-download-btn:is(:hover, :focus-visible) .download-arrow {
-      transition: none;
-      translate: none;
-    }
-  }
-}
 .about-card {
   position: relative;
 }
@@ -1208,16 +1184,8 @@ button.contact-item {
   animation-delay: calc(var(--project-reveal-delay, 0ms) + 160ms);
   animation-timing-function: var(--spring-settle, ease-out);
 }
-.project-card[data-reveal].is-visible .project-commit-trend {
-  animation-delay: calc(var(--project-reveal-delay, 0ms) + 260ms);
-  animation-duration: 0.75s;
-  animation-timing-function: var(--spring-settle, ease-out);
-}
 .project-results-stage {
   width: 100%;
-}
-.project-results-stage.is-filtering {
-  transition: height 0.55s var(--ease-out-expo, ease-out);
 }
 .projects-grid {
   position: relative;
@@ -1225,27 +1193,29 @@ button.contact-item {
 .project-card-slot {
   min-width: 0;
 }
-.project-filter-move {
-  transition: transform 0.6s var(--spring-settle, ease-out);
+.projects-grid.is-filtered .project-card[data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: box-shadow 0.3s ease;
+  transition-delay: 0s;
+  will-change: auto;
 }
-.project-filter-enter-active {
-  transform-origin: 50% 75%;
-  transition:
-    opacity 0.18s ease-out,
-    transform 0.78s var(--spring-project-enter, cubic-bezier(0.2, 1.65, 0.3, 1));
-  transition-delay: var(--project-filter-delay, 0ms);
+.projects-grid.is-filtered .project-card[data-reveal] .project-image-media,
+.projects-grid.is-filtered .project-card[data-reveal] .project-heading,
+.projects-grid.is-filtered .project-card[data-reveal] .project-shields,
+.projects-grid.is-filtered .project-card[data-reveal] .project-link-icon {
+  opacity: 1;
+  animation: none;
 }
-.project-filter-enter-from {
-  transform: translateY(28px) scale(0.84);
-}
-.project-filter-leave-active {
-  position: absolute;
-  transition: opacity 0.14s ease;
-  pointer-events: none;
-}
-.project-filter-enter-from,
-.project-filter-leave-to {
-  opacity: 0;
+@keyframes project-filter-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 [data-reveal]:not(.project-card),
 .intro-sequence {
@@ -1867,6 +1837,12 @@ body.theme-2:not(.dark-mode) .project-filters button[aria-pressed="false"] {
 .project-empty p {
   font-size: 0.9rem;
 }
+.projects-grid.is-filtered .project-card-slot,
+.projects-grid.is-filtered .project-empty {
+  transform-origin: 50% 60%;
+  animation: project-filter-card-in 0.46s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc((var(--project-filter-row, 0) + var(--project-filter-col, 0)) * 45ms);
+}
 /* biome-ignore lint/style/noDescendingSpecificity: project-request-errorとの共通スタイルがcascade順序に依存 */
 .filter-reset {
   background: var(--pill-bg-color);
@@ -2389,13 +2365,9 @@ body.theme-2:not(.dark-mode) .project-filters button[aria-pressed="false"] {
     /* biome-ignore lint/complexity/noImportantStyles: インラインスタイル・他ルールの上書きに必要 */
     transform: none !important;
   }
-  .project-filter-enter-active,
-  .project-filter-move {
-    transition-duration: 0.01s;
-    transition-delay: 0s;
-  }
-  .project-filter-enter-from {
-    transform: none;
+  .projects-grid.is-filtered .project-card-slot,
+  .projects-grid.is-filtered .project-empty {
+    animation: none;
   }
 }
 
@@ -2413,7 +2385,7 @@ body.theme-2:not(.dark-mode) .project-filters button[aria-pressed="false"] {
   transition-delay: 0s !important;
 }
 :is([data-split-text], .intro-sequence):has(:focus-visible) .char,
-.project-card[data-reveal]:focus-visible :is(.project-image-media, .project-heading, .project-commit-trend) {
+.project-card[data-reveal]:focus-visible :is(.project-image-media, .project-heading) {
   /* biome-ignore lint/complexity/noImportantStyles: インラインスタイル・他ルールの上書きに必要 */
   opacity: 1 !important;
   /* biome-ignore lint/complexity/noImportantStyles: インラインスタイル・他ルールの上書きに必要 */

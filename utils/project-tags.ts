@@ -8,27 +8,11 @@ type TaggedProject = {
   summary?: string | null
 }
 
-const projectTags: Record<string, readonly string[]> = {
-  AniCome: ['android', 'anime', 'media'],
-  DiscordWebAnalytics: ['web', 'discord', 'analytics'],
-  DiscordWebBotClient: ['web', 'discord', 'selfbot'],
-  'games-bot': ['discord', 'bot', 'game'],
-  'notice-selfbot': ['discord', 'selfbot', 'notification'],
-  'tokumei-bot': ['discord', 'bot', 'chat'],
-  sites: ['web', 'portfolio'],
-  votesites: ['web', 'event'],
-  'ymkw-mad': ['web', 'media'],
-  'image-to-url': ['web', 'image', 'tool'],
-  'grok-selfbot': ['discord', 'selfbot', 'ai'],
-  'scramjet-japanese': ['web', 'tool'],
-}
-
 export const getProjectTags = (project: TaggedProject): readonly string[] => {
   if (Array.isArray(project.tags) && project.tags.length) {
     const tags = [...new Set(project.tags.map((tag) => tag.trim().replace(/^#+/, '').toLowerCase()).filter(Boolean))]
     if (tags.length) return tags
   }
-  if (project.name && Object.hasOwn(projectTags, project.name)) return projectTags[project.name]
   const name = project.name ?? project.slug ?? ''
   const topics = (project.topics || []).map((topic) => topic.toLowerCase())
   const tags = new Set<string>()
