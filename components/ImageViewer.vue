@@ -1,21 +1,45 @@
 <script setup lang="ts">
-import ProjectGalleryImage from './ProjectGalleryImage.vue'
 import { useGallerySwipe } from '~/composables/useGallerySwipe'
 
-const props = withDefaults(defineProps<{ src: string | null; alt: string; returnFocus?: HTMLElement | null; index?: number; count?: number; direction?: number }>(), { index: 0, count: 1, direction: 1 })
+const props = withDefaults(
+  defineProps<{
+    src: string | null
+    alt: string
+    returnFocus?: HTMLElement | null
+    index?: number
+    count?: number
+    direction?: number
+  }>(),
+  { index: 0, count: 1, direction: 1 },
+)
 const emit = defineEmits<{ close: []; step: [direction: number]; select: [index: number] }>()
-const gallerySwipe = useGallerySwipe(() => props.count > 1, direction => emit('step', direction))
+const gallerySwipe = useGallerySwipe(
+  () => props.count > 1,
+  (direction) => emit('step', direction),
+)
 const { style: gallerySwipeStyle, dragging: galleryDragging } = gallerySwipe
-const viewport = ref<HTMLElement | null>(null), imageBusy = ref(true)
+const viewport = ref<HTMLElement | null>(null),
+  imageBusy = ref(true)
 const zoom = useImageZoom(viewport, () => !imageBusy.value, gallerySwipe)
 const { style: zoomStyle, scale: zoomScale, dragging: zoomDragging } = zoom
-watch(() => props.src, () => { zoom.reset(); imageBusy.value = true })
-useDialogFocus(computed(() => Boolean(props.src)), '.image-viewer', () => emit('close'), () => props.returnFocus || null)
+watch(
+  () => props.src,
+  () => {
+    zoom.reset()
+    imageBusy.value = true
+  },
+)
+useDialogFocus(
+  computed(() => Boolean(props.src)),
+  '.image-viewer',
+  () => emit('close'),
+  () => props.returnFocus || null,
+)
 const navigate = (event: KeyboardEvent) => {
   if (event.altKey || event.ctrlKey || event.metaKey) return
   if (['+', '=', '-', '0'].includes(event.key)) {
     event.preventDefault()
-    zoom.change(event.key === '0' ? 1 : zoomScale.value + (event.key === '-' ? -.5 : .5))
+    zoom.change(event.key === '0' ? 1 : zoomScale.value + (event.key === '-' ? -0.5 : 0.5))
     return
   }
   if (props.count < 2) return

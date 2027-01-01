@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ElasticFace from '~/components/ElasticFace.vue'
 const { copy } = useSiteToast()
 const { label: moodLabel } = usePlayState()
 import { useIntro } from '~/composables/useIntro'
@@ -17,12 +16,20 @@ const { setIntroRef } = useIntro()
 const discordProfileUrl = '/discord'
 
 const discordStatus = ref('unknown')
-const discordStatusLabels: Record<string, string> = { online: 'オンライン', idle: '退席中', dnd: '取り込み中', offline: 'オフライン', unknown: '状況を確認中' }
-const discordStatusLabel = computed(() => `Discord：${discordStatusLabels[discordStatus.value] || discordStatusLabels.unknown}`)
+const discordStatusLabels: Record<string, string> = {
+  online: 'オンライン',
+  idle: '退席中',
+  dnd: '取り込み中',
+  offline: 'オフライン',
+  unknown: '状況を確認中',
+}
+const discordStatusLabel = computed(
+  () => `Discord：${discordStatusLabels[discordStatus.value] || discordStatusLabels.unknown}`,
+)
 const customStatus = ref({ emoji: '', emojiUrl: '', text: '', visible: false })
 const avatarUrl = ref('/icon.webp')
 const discordName = ref("(*'▽')")
-const discordUsername = ref("@y_xyz")
+const discordUsername = ref('@y_xyz')
 const isHistoryOpen = ref(false)
 const historyPopover = ref<HTMLElement | null>(null)
 const historyTrigger = ref<HTMLButtonElement | null>(null)
@@ -34,7 +41,9 @@ const reducedMotion = usePreferredReducedMotion()
 const discordContact = ref<HTMLElement | null>(null)
 const discordVisible = useElementVisibility(discordContact)
 const documentVisibility = useDocumentVisibility()
-const discordMediaPlaying = computed(() => discordVisible.value && documentVisibility.value === 'visible' && reducedMotion.value !== 'reduce')
+const discordMediaPlaying = computed(
+  () => discordVisible.value && documentVisibility.value === 'visible' && reducedMotion.value !== 'reduce',
+)
 const discordMediaRestart = computed(() => !discordVisible.value)
 const syncDiscordVideos = useVideoPlayback([discordVideo, nameplateVideo], discordMediaPlaying, discordMediaRestart)
 const setDiscordContact = (el: unknown) => {
@@ -43,9 +52,9 @@ const setDiscordContact = (el: unknown) => {
 }
 const avatarDecorationUrl = ref('')
 const nameplateBaseUrl = ref('')
-const discordNameplateStyle = computed(() => nameplateBaseUrl.value
-  ? { backgroundImage: `url("${nameplateBaseUrl.value}static.png")` }
-  : {})
+const discordNameplateStyle = computed(() =>
+  nameplateBaseUrl.value ? { backgroundImage: `url("${nameplateBaseUrl.value}static.png")` } : {},
+)
 const pastMessages = [
   { date: '2026.09', text: '自分で書いてなさ過ぎてバイブコーダー', slop: true },
   { date: '2026.06', text: '適当にコードいじいじします。詳しいことわかんない。' },
@@ -54,7 +63,8 @@ const pastMessages = [
   { date: '2025.05', text: 'こっち見んな童貞' },
 ]
 
-const isWithinHistory = (target: Node | null) => Boolean(target && (historyPopover.value?.contains(target) || historyMenu.value?.contains(target)))
+const isWithinHistory = (target: Node | null) =>
+  Boolean(target && (historyPopover.value?.contains(target) || historyMenu.value?.contains(target)))
 const closeHistoryOnOutsideClick = (event: MouseEvent) => {
   if (!isWithinHistory(event.target as Node)) isHistoryOpen.value = false
 }
@@ -74,7 +84,10 @@ const updateHistoryMenuPosition = () => {
   if (!isHistoryOpen.value || !historyTrigger.value || !historyMenu.value) return
 
   const triggerRect = historyTrigger.value.getBoundingClientRect()
-  if (triggerRect.bottom < 0 || triggerRect.top > window.innerHeight) { isHistoryOpen.value = false; return }
+  if (triggerRect.bottom < 0 || triggerRect.top > window.innerHeight) {
+    isHistoryOpen.value = false
+    return
+  }
   const gutter = 12
   const viewportWidth = document.documentElement.clientWidth
   const menuWidth = Math.min(viewportWidth - gutter * 2, 464)
@@ -82,7 +95,10 @@ const updateHistoryMenuPosition = () => {
   const left = Math.min(Math.max(gutter, preferredLeft), viewportWidth - menuWidth - gutter)
   const below = Math.max(0, window.innerHeight - triggerRect.bottom - gutter - 10)
   const above = Math.max(0, triggerRect.top - gutter - 10)
-  const desiredHeight = Math.min(historyMenu.value.scrollHeight + historyMenu.value.offsetHeight - historyMenu.value.clientHeight, 320)
+  const desiredHeight = Math.min(
+    historyMenu.value.scrollHeight + historyMenu.value.offsetHeight - historyMenu.value.clientHeight,
+    320,
+  )
   const useBelow = below >= desiredHeight || below >= above
   const height = Math.min(desiredHeight, useBelow ? below : above)
 
@@ -96,8 +112,11 @@ const updateHistoryMenuPosition = () => {
   }
 }
 
-watch(isHistoryOpen, async open => {
-  if (open) { await nextTick(); updateHistoryMenuPosition() }
+watch(isHistoryOpen, async (open) => {
+  if (open) {
+    await nextTick()
+    updateHistoryMenuPosition()
+  }
 })
 useResizeObserver(historyMenu, updateHistoryMenuPosition)
 useEventListener('resize', updateHistoryMenuPosition)
@@ -174,15 +193,17 @@ const playbackProgressPercent = computed(() => {
   return Math.min(100, Math.max(0, (elapsed / total) * 100))
 })
 
-const primaryGuild = ref<{ tag: string, badgeUrl: string } | null>(null)
+const primaryGuild = ref<{ tag: string; badgeUrl: string } | null>(null)
 const discordActivity = ref<ListeningActivity | null>(null)
 const spotifySnapshot = ref<SpotifySnapshot | null>(null)
 const spotifyCheckedAt = ref(0)
-const currentActivity = computed(() => selectListeningActivity(
-  discordActivity.value,
-  nowMs.value - spotifyCheckedAt.value < 30_000 ? spotifySnapshot.value : null,
-  nowMs.value,
-))
+const currentActivity = computed(() =>
+  selectListeningActivity(
+    discordActivity.value,
+    nowMs.value - spotifyCheckedAt.value < 30_000 ? spotifySnapshot.value : null,
+    nowMs.value,
+  ),
+)
 
 let disposed = false
 let reconnect: ReturnType<typeof setTimeout> | undefined
@@ -218,7 +239,7 @@ const pollSpotify = async () => {
   }
 }
 
-watch(documentVisibility, visibility => {
+watch(documentVisibility, (visibility) => {
   if (visibility === 'visible') void pollSpotify()
   else clearTimeout(spotifyTimer)
 })
@@ -253,7 +274,32 @@ const connectLanyard = () => {
   }
 }
 
-const updateDiscordData = (data: any) => {
+type LanyardActivity = {
+  type: number
+  name: string
+  state?: string
+  details?: string
+  application_id?: string
+  assets?: { large_image?: string }
+  timestamps?: { start?: number; end?: number }
+  emoji?: { id?: string; name?: string; animated?: boolean }
+}
+type LanyardData = {
+  discord_status?: string
+  discord_user?: {
+    id: string
+    username?: string
+    global_name?: string | null
+    display_name?: string | null
+    avatar?: string | null
+    avatar_decoration_data?: { asset?: string } | null
+    collectibles?: { nameplate?: { asset?: string } | null } | null
+    primary_guild?: { tag?: string; badge?: string; identity_guild_id?: string } | null
+  }
+  activities?: LanyardActivity[]
+  spotify?: { song: string; artist: string; album_art_url: string; timestamps?: { start?: number; end?: number } }
+}
+const updateDiscordData = (data: LanyardData) => {
   if (data.discord_status && discordStatusLabels[data.discord_status]) discordStatus.value = data.discord_status
 
   if (data.discord_user) {
@@ -271,29 +317,33 @@ const updateDiscordData = (data: any) => {
       ? `https://cdn.discordapp.com/assets/collectibles/${user.collectibles.nameplate.asset}`
       : ''
   }
-  
+
   if (data.discord_user?.primary_guild) {
     const guild = data.discord_user?.primary_guild
     primaryGuild.value = {
       tag: guild.tag,
-      badgeUrl: guild.badge ? `https://cdn.discordapp.com/clan-badges/${guild.identity_guild_id}/${guild.badge}.png` : ''
+      badgeUrl: guild.badge
+        ? `https://cdn.discordapp.com/clan-badges/${guild.identity_guild_id}/${guild.badge}.png`
+        : '',
     }
   } else {
     primaryGuild.value = null
   }
 
-  const customAct = (data.activities || []).find((a: any) => a.type === 4)
+  const customAct = (data.activities || []).find((a) => a.type === 4)
   if (customAct && (customAct.state || customAct.emoji)) {
     const id = customAct.emoji?.id
-    const emojiUrl = typeof id === 'string' && /^\d{17,20}$/.test(id)
-      ? `https://cdn.discordapp.com/emojis/${id}.${customAct.emoji.animated ? 'gif' : 'png'}` : ''
+    const emojiUrl =
+      typeof id === 'string' && /^\d{17,20}$/.test(id)
+        ? `https://cdn.discordapp.com/emojis/${id}.${customAct.emoji?.animated ? 'gif' : 'png'}`
+        : ''
     const emoji = typeof customAct.emoji?.name === 'string' ? customAct.emoji.name : ''
     customStatus.value = { emoji, emojiUrl, text: customAct.state || '', visible: true }
   } else {
     customStatus.value = { emoji: '', emojiUrl: '', text: '', visible: false }
   }
 
-  const otherAct = (data.activities || []).find((a: any) => a.type !== 4)
+  const otherAct = (data.activities || []).find((a) => a.type !== 4)
   if (otherAct) {
     let iconUrl = ''
     if (otherAct.assets?.large_image) {
@@ -311,18 +361,18 @@ const updateDiscordData = (data: any) => {
       details: otherAct.details || '',
       state: otherAct.state || '',
       iconUrl,
-      timestamps: otherAct.timestamps
+      timestamps: otherAct.timestamps,
     }
 
     if (!iconUrl && otherAct.application_id) {
       fetch(`https://discord.com/api/v10/applications/${otherAct.application_id}/rpc`)
-        .then(res => res.json())
-        .then(appData => {
+        .then((res) => res.json())
+        .then((appData) => {
           if (appData.icon && discordActivity.value && discordActivity.value.name === otherAct.name) {
             discordActivity.value.iconUrl = `https://cdn.discordapp.com/app-icons/${otherAct.application_id}/${appData.icon}.webp`
           }
         })
-        .catch(err => console.error('Failed to fetch app icon:', err))
+        .catch((err) => console.error('Failed to fetch app icon:', err))
     }
   } else if (data.spotify) {
     discordActivity.value = {
@@ -330,7 +380,7 @@ const updateDiscordData = (data: any) => {
       details: data.spotify.song,
       state: data.spotify.artist,
       iconUrl: data.spotify.album_art_url,
-      timestamps: data.spotify.timestamps
+      timestamps: data.spotify.timestamps,
     }
   } else {
     discordActivity.value = null
@@ -344,7 +394,9 @@ const copyEmail = () => {
 onMounted(() => {
   connectLanyard()
   void pollSpotify()
-  timeInterval = setInterval(() => { nowMs.value = Date.now() }, 1000)
+  timeInterval = setInterval(() => {
+    nowMs.value = Date.now()
+  }, 1000)
   document.addEventListener('click', closeHistoryOnOutsideClick)
   document.addEventListener('keydown', closeHistoryOnEscape)
 })

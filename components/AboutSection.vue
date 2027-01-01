@@ -1,36 +1,51 @@
 <script setup lang="ts">
 import { createSpring } from '~/utils/spring'
 const props = defineProps<{
-  setIntroRef?: (el: any) => void
+  setIntroRef?: (el: unknown) => void
 }>()
 
 const now = useNow()
 const clockReady = useMounted()
-const timeTrigger = ref<HTMLButtonElement | null>(null), timeDetailsOpen = ref(false)
+const timeTrigger = ref<HTMLButtonElement | null>(null),
+  timeDetailsOpen = ref(false)
 
 const currentJstTime = computed(() => {
   if (!clockReady.value) return '--:--'
   const timeString = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Tokyo',
-    hour: 'numeric',  
+    hour: 'numeric',
     minute: '2-digit',
-    hour12: true 
+    hour12: true,
   }).format(now.value)
-  
-  return timeString 
+
+  return timeString
 })
 
 const avatar = ref<HTMLElement | null>(null)
 const avatarArena = ref<HTMLElement | null>(null)
 const instrument = useToyAudio()
-const avatarSpin = useAvatarSpin(avatar, (delta, seconds) => { void instrument.scratch(delta / 360 * .86, seconds) }, instrument.endScratch)
-const avatarBall = useAvatarBall(avatar, avatarArena, ref(true), note => { void instrument.note(note, .2) })
-const avatarGesture = useAvatarGesture(avatar, avatarSpin, avatarBall, () => { void instrument.prepareScratch() })
+const avatarSpin = useAvatarSpin(
+  avatar,
+  (delta, seconds) => {
+    void instrument.scratch((delta / 360) * 0.86, seconds)
+  },
+  instrument.endScratch,
+)
+const avatarBall = useAvatarBall(avatar, avatarArena, ref(true), (note) => {
+  void instrument.note(note, 0.2)
+})
+const avatarGesture = useAvatarGesture(avatar, avatarSpin, avatarBall, () => {
+  void instrument.prepareScratch()
+})
 const greeting = ref<HTMLElement | null>(null)
 const avatarVisible = useElementVisibility(avatar)
 const greetingVisible = useElementVisibility(greeting)
 const documentVisibility = useDocumentVisibility()
-const greetingWords = [{ text: 'Hello,', offset: 0 }, { text: "I'm", offset: 7 }, { text: "(*'▽')", offset: 11 }]
+const greetingWords = [
+  { text: 'Hello,', offset: 0 },
+  { text: "I'm", offset: 7 },
+  { text: "(*'▽')", offset: 11 },
+]
 const waveTimers: ReturnType<typeof setTimeout>[] = []
 const letterSprings = new Map<HTMLElement, ReturnType<typeof createSpring<'lift' | 'tilt'>>>()
 let avatarSpring: ReturnType<typeof createSpring<'lift' | 'tilt' | 'squash'>> | undefined
@@ -38,9 +53,13 @@ let clickDirection = 1
 const springFor = (letter: HTMLElement) => {
   let spring = letterSprings.get(letter)
   if (!spring) {
-    spring = createSpring({ lift: 0, tilt: 0 }, ({ lift, tilt }) => {
-      letter.style.transform = `translateY(${lift}px) rotate(${tilt}deg)`
-    }, { stiffness: 240, damping: 13 })
+    spring = createSpring(
+      { lift: 0, tilt: 0 },
+      ({ lift, tilt }) => {
+        letter.style.transform = `translateY(${lift}px) rotate(${tilt}deg)`
+      },
+      { stiffness: 240, damping: 13 },
+    )
     letterSprings.set(letter, spring)
   }
   return spring
@@ -53,12 +72,15 @@ const jiggleIcon = () => {
   replayGreeting()
 }
 const replayGreeting = () => {
-  waveTimers.forEach(clearTimeout); waveTimers.length = 0
+  waveTimers.forEach(clearTimeout)
+  waveTimers.length = 0
   greeting.value?.querySelectorAll<HTMLElement>('.greeting-letter').forEach((letter, index) => {
-    waveTimers.push(setTimeout(() => {
-      springFor(letter).to({ lift: 0, tilt: 0 })
-      springFor(letter).kick({ lift: -245, tilt: index % 2 ? 80 : -80 })
-    }, index * 34))
+    waveTimers.push(
+      setTimeout(() => {
+        springFor(letter).to({ lift: 0, tilt: 0 })
+        springFor(letter).kick({ lift: -245, tilt: index % 2 ? 80 : -80 })
+      }, index * 34),
+    )
   })
 }
 watch([avatarVisible, documentVisibility], ([visible, visibility]) => {
@@ -69,26 +91,47 @@ watch([avatarVisible, documentVisibility], ([visible, visibility]) => {
 })
 watch([greetingVisible, documentVisibility], ([visible, visibility]) => {
   if (!visible || visibility !== 'visible') {
-    waveTimers.forEach(clearTimeout); waveTimers.length = 0
-    letterSprings.forEach(spring => spring.jump({ lift: 0, tilt: 0 }))
+    waveTimers.forEach(clearTimeout)
+    waveTimers.length = 0
+    letterSprings.forEach((spring) => {
+      spring.jump({ lift: 0, tilt: 0 })
+    })
   }
 })
 const followAvatar = (event: PointerEvent) => {
-  if (avatarGesture.move(event)) { avatarSpring?.to({ lift: 0, tilt: 0, squash: 0 }); return }
+  if (avatarGesture.move(event)) {
+    avatarSpring?.to({ lift: 0, tilt: 0, squash: 0 })
+    return
+  }
   if (avatarSpin.dragging.value) return
   if (event.pointerType !== 'mouse' || !avatar.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const bounds = avatar.value.getBoundingClientRect()
   avatarSpring?.to({ tilt: (event.clientX - bounds.left - bounds.width / 2) / 6, lift: -5 })
 }
-watch(avatarSpin.dragging, value => { if (value) avatarSpring?.to({ lift: 0, tilt: 0, squash: 0 }) })
-const clickAvatar = (event: MouseEvent) => { if (avatarGesture.click(event)) jiggleIcon() }
-onMounted(() => {
-  avatarSpring = createSpring({ lift: 0, tilt: 0, squash: 0 }, ({ lift, tilt, squash }) => {
-    const image = avatar.value?.querySelector('img')
-    if (image) image.style.transform = `translateY(${lift}px) rotate(${tilt}deg) scale(${1 + squash}, ${1 - squash * .65})`
-  }, { stiffness: 200, damping: 12 })
+watch(avatarSpin.dragging, (value) => {
+  if (value) avatarSpring?.to({ lift: 0, tilt: 0, squash: 0 })
 })
-onUnmounted(() => { waveTimers.forEach(clearTimeout); avatarSpring?.stop(); letterSprings.forEach(spring => spring.stop()) })
+const clickAvatar = (event: MouseEvent) => {
+  if (avatarGesture.click(event)) jiggleIcon()
+}
+onMounted(() => {
+  avatarSpring = createSpring(
+    { lift: 0, tilt: 0, squash: 0 },
+    ({ lift, tilt, squash }) => {
+      const image = avatar.value?.querySelector('img')
+      if (image)
+        image.style.transform = `translateY(${lift}px) rotate(${tilt}deg) scale(${1 + squash}, ${1 - squash * 0.65})`
+    },
+    { stiffness: 200, damping: 12 },
+  )
+})
+onUnmounted(() => {
+  waveTimers.forEach(clearTimeout)
+  avatarSpring?.stop()
+  letterSprings.forEach((spring) => {
+    spring.stop()
+  })
+})
 </script>
 
 <template>

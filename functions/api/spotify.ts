@@ -8,8 +8,12 @@ interface Env {
 
 const readSpotify = createSpotifyReader()
 
-export const onRequestGet = async ({ env }: { env: Env }) => Response.json(await readSpotify({
-  clientId: env.SPOTIFY_CLIENT_ID,
-  clientSecret: env.SPOTIFY_CLIENT_SECRET,
-  refreshToken: env.SPOTIFY_REFRESH_TOKEN,
-}), { headers: { 'Cache-Control': 'no-store' } })
+export const onRequestGet = async ({ env }: { env: Env }) =>
+  Response.json(
+    await readSpotify({
+      clientId: env.SPOTIFY_CLIENT_ID,
+      clientSecret: env.SPOTIFY_CLIENT_SECRET,
+      refreshToken: env.SPOTIFY_REFRESH_TOKEN,
+    }),
+    { headers: { 'Cache-Control': 'no-store' } },
+  )

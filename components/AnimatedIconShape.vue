@@ -6,15 +6,60 @@ const progress = ref(props.active ? 1 : 0)
 let spring: ReturnType<typeof createSpring<'progress'>> | undefined
 onMounted(() => {
   if (props.kind === 'copy' || props.kind === 'link') return
-  spring = createSpring({ progress: progress.value }, values => { progress.value = values.progress }, { stiffness: 185, damping: 19, mass: 1.1 })
+  spring = createSpring(
+    { progress: progress.value },
+    (values) => {
+      progress.value = values.progress
+    },
+    { stiffness: 185, damping: 19, mass: 1.1 },
+  )
 })
-watch(() => props.active, active => spring?.to({ progress: active ? 1 : 0 }))
+watch(
+  () => props.active,
+  (active) => spring?.to({ progress: active ? 1 : 0 }),
+)
 onUnmounted(() => spring?.stop())
 
 const mix = (a: number, b: number) => a + (b - a) * progress.value
-const polygon = (from: number[][], to: number[][]) => from.map((point, i) => `${i ? 'L' : 'M'}${mix(point[0]!, to[i]![0]!).toFixed(3)} ${mix(point[1]!, to[i]![1]!).toFixed(3)}`).join(' ') + ' Z'
-const leftPlayback = computed(() => polygon([[7,4],[13,8],[13,16],[7,20]], [[7,5],[10,5],[10,19],[7,19]]))
-const rightPlayback = computed(() => polygon([[13,8],[20,12],[20,12],[13,16]], [[14,5],[17,5],[17,19],[14,19]]))
+const polygon = (from: number[][], to: number[][]) =>
+  `${from
+    .map(
+      (point, i) =>
+        `${i ? 'L' : 'M'}${mix(point[0] ?? 0, to[i]?.[0] ?? 0).toFixed(3)} ${mix(point[1] ?? 0, to[i]?.[1] ?? 0).toFixed(3)}`,
+    )
+    .join(' ')} Z`
+const leftPlayback = computed(() =>
+  polygon(
+    [
+      [7, 4],
+      [13, 8],
+      [13, 16],
+      [7, 20],
+    ],
+    [
+      [7, 5],
+      [10, 5],
+      [10, 19],
+      [7, 19],
+    ],
+  ),
+)
+const rightPlayback = computed(() =>
+  polygon(
+    [
+      [13, 8],
+      [20, 12],
+      [20, 12],
+      [13, 16],
+    ],
+    [
+      [14, 5],
+      [17, 5],
+      [17, 19],
+      [14, 19],
+    ],
+  ),
+)
 </script>
 
 <template>

@@ -4,7 +4,11 @@ import { loadEnvFile } from 'node:process'
 import { readFile, writeFile } from 'node:fs/promises'
 
 const envPath = new URL('../.env', import.meta.url)
-try { loadEnvFile(envPath) } catch (error) { if (error.code !== 'ENOENT') throw error }
+try {
+  loadEnvFile(envPath)
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error
+}
 const clientId = process.env.SPOTIFY_CLIENT_ID
 const clientSecret = process.env.SPOTIFY_CLIENT_SECRET
 if (!clientId || !clientSecret) {
@@ -16,8 +20,11 @@ const redirectUri = 'http://127.0.0.1:8888/callback'
 const state = randomBytes(32).toString('hex')
 const authorize = new URL('https://accounts.spotify.com/authorize')
 authorize.search = new URLSearchParams({
-  client_id: clientId, response_type: 'code', redirect_uri: redirectUri,
-  scope: 'user-read-currently-playing', state,
+  client_id: clientId,
+  response_type: 'code',
+  redirect_uri: redirectUri,
+  scope: 'user-read-currently-playing',
+  state,
 }).toString()
 let exchanging = false
 const server = createServer(async (request, response) => {
@@ -36,7 +43,9 @@ const server = createServer(async (request, response) => {
   exchanging = true
   try {
     const tokenResponse = await fetch('https://accounts.spotify.com/api/token', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15_000),
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
       headers: {
         Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -46,7 +55,7 @@ const server = createServer(async (request, response) => {
     if (!tokenResponse.ok) throw new Error('Token exchange failed')
     const data = await tokenResponse.json()
     if (typeof data.refresh_token !== 'string' || !data.refresh_token) throw new Error('Missing refresh token')
-    const existing = await readFile(envPath, 'utf8').catch(error => {
+    const existing = await readFile(envPath, 'utf8').catch((error) => {
       if (error.code === 'ENOENT') return ''
       throw error
     })
@@ -77,5 +86,7 @@ server.on('error', () => {
   process.exitCode = 1
 })
 server.listen(8888, '127.0.0.1', () => {
-  console.log(`Spotifyアプリに Redirect URI として ${redirectUri} を登録してから、次のURLを開いてください。\n${authorize}`)
+  console.log(
+    `Spotifyアプリに Redirect URI として ${redirectUri} を登録してから、次のURLを開いてください。\n${authorize}`,
+  )
 })

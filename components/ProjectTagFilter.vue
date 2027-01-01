@@ -16,7 +16,10 @@ const updateScroll = () => {
 const scrollTags = (direction: number) => {
   const element = viewport.value
   if (!element) return
-  element.scrollBy({ left: direction * Math.max(160, element.clientWidth * .7), behavior: reducedMotion.value === 'reduce' ? 'auto' : 'smooth' })
+  element.scrollBy({
+    left: direction * Math.max(160, element.clientWidth * 0.7),
+    behavior: reducedMotion.value === 'reduce' ? 'auto' : 'smooth',
+  })
 }
 const revealSelection = async () => {
   await nextTick()
@@ -25,8 +28,12 @@ const revealSelection = async () => {
   if (!element || !active) return
   const bounds = element.getBoundingClientRect()
   const selected = active.getBoundingClientRect()
-  const offset = selected.left < bounds.left + 4 ? selected.left - bounds.left - 4
-    : selected.right > bounds.right - 4 ? selected.right - bounds.right + 4 : 0
+  const offset =
+    selected.left < bounds.left + 4
+      ? selected.left - bounds.left - 4
+      : selected.right > bounds.right - 4
+        ? selected.right - bounds.right + 4
+        : 0
   if (offset) element.scrollBy({ left: offset, behavior: reducedMotion.value === 'reduce' ? 'auto' : 'smooth' })
   updateScroll()
 }

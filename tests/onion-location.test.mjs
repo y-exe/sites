@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { onRequest } from '../functions/_middleware.ts'
 
-const invoke = (url, userAgent = 'Mozilla/5.0') => onRequest({
-  request: new Request(url, { headers: { 'User-Agent': userAgent } }),
-  env: { ASSETS: { fetch: async () => new Response('app shell') } },
-  next: async () => new Response('website', { headers: { 'Content-Type': 'text/html', 'X-Existing': 'kept' } }),
-})
+const invoke = (url, userAgent = 'Mozilla/5.0') =>
+  onRequest({
+    request: new Request(url, { headers: { 'User-Agent': userAgent } }),
+    env: { ASSETS: { fetch: async () => new Response('app shell') } },
+    next: async () => new Response('website', { headers: { 'Content-Type': 'text/html', 'X-Existing': 'kept' } }),
+  })
 const onion = 'http://yexenetrw3zrn2hqgrzm5qe24ww4ilh2df3ftm5d5rziu7nvm7iajgid.onion'
 
 test('HTML advertises the matching onion path and query without changing the response', async () => {

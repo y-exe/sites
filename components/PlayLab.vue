@@ -1,15 +1,21 @@
 <script setup lang="ts">
 const { panel } = usePlayState()
 const open = computed(() => panel.value !== null)
-const close = () => { panel.value = null }
+const close = () => {
+  panel.value = null
+}
 useDialogFocus(open, '.play-lab', close)
 let previousOverflow = ''
-watch(open, value => {
+watch(open, (value) => {
   if (!import.meta.client) return
-  if (value) { previousOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden' }
-  else document.documentElement.style.overflow = previousOverflow
+  if (value) {
+    previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+  } else document.documentElement.style.overflow = previousOverflow
 })
-onUnmounted(() => { if (open.value) document.documentElement.style.overflow = previousOverflow })
+onUnmounted(() => {
+  if (open.value) document.documentElement.style.overflow = previousOverflow
+})
 const titles = { letters: '文字のからくり' }
 </script>
 <template>

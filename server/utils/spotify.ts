@@ -57,9 +57,10 @@ export function createSpotifyReader(fetcher: typeof fetch = fetch, now = Date.no
     pending = (async () => {
       try {
         if (!token || now() >= tokenExpires) await getToken()
-        const getPlayback = () => request('https://api.spotify.com/v1/me/player/currently-playing', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
+        const getPlayback = () =>
+          request('https://api.spotify.com/v1/me/player/currently-playing', {
+            headers: { Authorization: `Bearer ${token}` },
+          })
         let response = await getPlayback()
         if (response.status === 401) {
           token = ''
@@ -71,13 +72,22 @@ export function createSpotifyReader(fetcher: typeof fetch = fetch, now = Date.no
         if (data !== null && typeof data.is_playing !== 'boolean') throw new Error('Invalid Spotify playback')
         cached = { available: true, activity: null }
         const item = data?.item
-        if (data?.is_playing && data.currently_playing_type === 'track' && item?.type === 'track'
-          && typeof item.name === 'string' && Number.isFinite(item.duration_ms) && item.duration_ms > 0
-          && Number.isFinite(data.progress_ms)) {
+        if (
+          data?.is_playing &&
+          data.currently_playing_type === 'track' &&
+          item?.type === 'track' &&
+          typeof item.name === 'string' &&
+          Number.isFinite(item.duration_ms) &&
+          item.duration_ms > 0 &&
+          Number.isFinite(data.progress_ms)
+        ) {
           const start = now() - Math.min(item.duration_ms, Math.max(0, data.progress_ms))
           cached.activity = {
-            name: 'Spotify', details: item.name,
-            state: Array.isArray(item.artists) ? item.artists.map((artist: { name: string }) => artist.name).join(', ') : '',
+            name: 'Spotify',
+            details: item.name,
+            state: Array.isArray(item.artists)
+              ? item.artists.map((artist: { name: string }) => artist.name).join(', ')
+              : '',
             iconUrl: item.album?.images?.[0]?.url || '',
             timestamps: { start, end: start + item.duration_ms },
           }
@@ -90,6 +100,10 @@ export function createSpotifyReader(fetcher: typeof fetch = fetch, now = Date.no
       }
       return cached
     })()
-    try { return await pending } finally { pending = null }
+    try {
+      return await pending
+    } finally {
+      pending = null
+    }
   }
 }

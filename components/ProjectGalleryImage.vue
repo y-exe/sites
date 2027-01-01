@@ -9,53 +9,59 @@ const failed = ref(false)
 const retry = ref(0)
 
 onMounted(() => {
-  watch(() => [props.src, retry.value], async (_, __, onCleanup) => {
-    const src = props.src
-    const alt = props.alt
-    if (getDecodedGalleryImage(src)) {
-      displayed.value = { src, alt }
+  watch(
+    () => [props.src, retry.value],
+    async (_, __, onCleanup) => {
+      const src = props.src
+      const alt = props.alt
+      if (getDecodedGalleryImage(src)) {
+        displayed.value = { src, alt }
+        failed.value = false
+        loading.value = false
+        emit('busy', false)
+        return
+      }
+      let cancelled = false
+      const image = new Image()
+      let deadline: ReturnType<typeof setTimeout> | undefined
+      const timer = setTimeout(() => {
+        loading.value = true
+      }, 180)
+      onCleanup(() => {
+        cancelled = true
+        clearTimeout(timer)
+        clearTimeout(deadline)
+        image.onload = null
+        image.onerror = null
+      })
       failed.value = false
       loading.value = false
-      emit('busy', false)
-      return
-    }
-    let cancelled = false
-    const image = new Image()
-    let deadline: ReturnType<typeof setTimeout> | undefined
-    const timer = setTimeout(() => { loading.value = true }, 180)
-    onCleanup(() => {
-      cancelled = true
-      clearTimeout(timer)
-      clearTimeout(deadline)
-      image.onload = null
-      image.onerror = null
-    })
-    failed.value = false
-    loading.value = false
-    emit('busy', true)
-    try {
-      await new Promise<void>((resolve, reject) => {
-        deadline = setTimeout(() => reject(new Error('Image timed out')), 15000)
-        image.onload = () => resolve()
-        image.onerror = () => reject(new Error('Image unavailable'))
-        image.src = src
-      })
-      await image.decode()
-      if (!cancelled) {
-        rememberDecodedGalleryImage(src, image)
-        displayed.value = { src, alt }
+      emit('busy', true)
+      try {
+        await new Promise<void>((resolve, reject) => {
+          deadline = setTimeout(() => reject(new Error('Image timed out')), 15000)
+          image.onload = () => resolve()
+          image.onerror = () => reject(new Error('Image unavailable'))
+          image.src = src
+        })
+        await image.decode()
+        if (!cancelled) {
+          rememberDecodedGalleryImage(src, image)
+          displayed.value = { src, alt }
+        }
+      } catch {
+        if (!cancelled) failed.value = true
+      } finally {
+        clearTimeout(timer)
+        clearTimeout(deadline)
+        if (!cancelled) {
+          loading.value = false
+          emit('busy', failed.value)
+        }
       }
-    } catch {
-      if (!cancelled) failed.value = true
-    } finally {
-      clearTimeout(timer)
-      clearTimeout(deadline)
-      if (!cancelled) {
-        loading.value = false
-        emit('busy', failed.value)
-      }
-    }
-  }, { immediate: true })
+    },
+    { immediate: true },
+  )
 })
 </script>
 

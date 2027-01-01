@@ -12,12 +12,15 @@ test('projects are grouped by purpose across programming languages', () => {
 })
 
 test('tag counts include each project once per tag and only available categories', () => {
-  const projects = ['AniCome', 'sites', 'DiscordWebAnalytics', 'games-bot'].map(name => ({ name }))
+  const projects = ['AniCome', 'sites', 'DiscordWebAnalytics', 'games-bot'].map((name) => ({ name }))
   const counts = getProjectTagCounts(projects)
-  assert.equal(counts.find(tag => tag.name === 'web')?.count, 2)
-  assert.equal(counts.find(tag => tag.name === 'discord')?.count, 2)
-  assert.equal(counts.find(tag => tag.name === 'android')?.count, 1)
-  assert.equal(counts.some(tag => tag.name === 'selfbot'), false)
+  assert.equal(counts.find((tag) => tag.name === 'web')?.count, 2)
+  assert.equal(counts.find((tag) => tag.name === 'discord')?.count, 2)
+  assert.equal(counts.find((tag) => tag.name === 'android')?.count, 1)
+  assert.equal(
+    counts.some((tag) => tag.name === 'selfbot'),
+    false,
+  )
 })
 
 test('new projects get categories from metadata or fall back to tool', () => {

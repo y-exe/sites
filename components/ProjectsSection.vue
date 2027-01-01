@@ -198,15 +198,24 @@ const projectHeroParallaxStyle = computed(() => ({
   transform: `translate3d(${projectHeroParallax.value.x}px, ${projectHeroParallax.value.y}px, 0)`,
 }))
 
+let projectParallaxFrame = 0
+let projectParallaxPoint = { x: 0, y: 0 }
 const updateProjectHeroParallax = (event: PointerEvent) => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || event.pointerType !== 'mouse' || !selectedProject.value)
-    return
-  const x = event.clientX / window.innerWidth - 0.5
-  const y = event.clientY / window.innerHeight - 0.5
-  projectHeroParallax.value = { x: x * 10, y: y * 8 }
+  if (event.pointerType !== 'mouse' || !selectedProject.value) return
+  projectParallaxPoint = { x: event.clientX, y: event.clientY }
+  if (projectParallaxFrame) return
+  projectParallaxFrame = requestAnimationFrame(() => {
+    projectParallaxFrame = 0
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !selectedProject.value) return
+    const x = projectParallaxPoint.x / window.innerWidth - 0.5
+    const y = projectParallaxPoint.y / window.innerHeight - 0.5
+    projectHeroParallax.value = { x: x * 10, y: y * 8 }
+  })
 }
 
 const resetProjectHeroParallax = () => {
+  if (projectParallaxFrame) cancelAnimationFrame(projectParallaxFrame)
+  projectParallaxFrame = 0
   projectHeroParallax.value = { x: 0, y: 0 }
 }
 
@@ -457,7 +466,6 @@ onMounted(() => {
     },
     { immediate: true },
   )
-  window.addEventListener('pointermove', updateProjectHeroParallax)
 })
 
 watch(selectedProject, (project) => {
@@ -473,9 +481,11 @@ watch(selectedProject, (project) => {
     resetProjectHeroParallax()
     ensureProjectContent(project)
     startProjectCarousel()
+    window.addEventListener('pointermove', updateProjectHeroParallax, { passive: true })
   } else {
     resetProjectHeroParallax()
     stopProjectCarousel()
+    window.removeEventListener('pointermove', updateProjectHeroParallax)
   }
 })
 
@@ -526,7 +536,7 @@ onUnmounted(() => {
     </div>
     <Teleport to="body">
       <Transition name="project-modal-pop" :duration="{ enter: 700, leave: 180 }">
-        <div v-if="selectedProject" class="project-modal-overlay tw:fixed tw:inset-0 tw:z-[3000] tw:grid tw:place-items-center tw:overflow-y-auto tw:p-[clamp(1rem,4vw,3.5rem)] tw:bg-[rgba(9,12,20,0.72)] tw:backdrop-blur-[14px]" :inert="Boolean(expandedImage)" role="dialog" aria-modal="true" :aria-label="`${selectedProject.title} の詳細`" data-lenis-prevent @click.self="closeProject">
+        <div v-if="selectedProject" class="project-modal-overlay tw:fixed tw:inset-0 tw:z-[3000] tw:grid tw:place-items-center tw:overflow-y-auto tw:p-[clamp(1rem,4vw,3.5rem)] tw:bg-[rgba(9,12,20,0.84)]" :inert="Boolean(expandedImage)" role="dialog" aria-modal="true" :aria-label="`${selectedProject.title} の詳細`" data-lenis-prevent @click.self="closeProject">
           <button class="project-modal-close project-modal-close-in fullscreen-back-button tw:fixed tw:top-6 tw:right-6 tw:z-[3001] tw:inline-flex tw:items-center tw:justify-center tw:cursor-pointer tw:rounded-lg tw:border-2 tw:border-[var(--card-border-color-dark)] tw:bg-[var(--pill-bg-color-dark)] tw:p-0 tw:text-[var(--text-color-dark)] tw:transition-[background-color,color] tw:duration-200 tw:hover:bg-[var(--text-color-dark)] tw:hover:text-[var(--bg-color-dark)] tw:max-[760px]:top-3 tw:max-[760px]:right-3" type="button" aria-label="プロジェクト詳細を閉じる" data-tooltip="閉じる（Esc）" @click="closeProject"><SiteIcon name="close" :size="24" class="modal-desktop-close-icon"/><SiteIcon name="back" :size="24" class="modal-mobile-back-icon"/></button>
           <article :class="{ 'has-no-images': !selectedProjectImages.length }" class="project-modal project-modal-content-in tw:relative tw:w-[min(72rem,100%)] tw:max-h-[min(94vh,66rem)] tw:overflow-hidden tw:rounded-[1.25rem] tw:bg-[var(--card-bg-color)] tw:text-[var(--active-text)] tw:shadow-[0_1.5rem_5rem_rgba(0,0,0,0.42)] tw:[transform-origin:center]" data-lenis-prevent>
             <div class="project-modal-hero tw:relative tw:min-h-[clamp(8rem,20vh,12rem)] tw:overflow-hidden tw:bg-[url('/notfrond.png')] tw:bg-center tw:bg-cover">

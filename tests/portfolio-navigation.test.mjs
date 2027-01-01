@@ -5,13 +5,16 @@ import { usePortfolioNavigation } from '../composables/usePortfolioNavigation.ts
 import { useSectionNavigation } from '../composables/useSectionNavigation.ts'
 import { portfolioEntry, projectThemeActive } from '../utils/portfolio-navigation.ts'
 
-const settle = async () => { await nextTick(); await nextTick() }
+const settle = async () => {
+  await nextTick()
+  await nextTick()
+}
 function harness(t, path = '/', project = null) {
   const keys = ['useRoute', 'useRouter', 'document', 'window', 'matchMedia']
-  const originals = Object.fromEntries(keys.map(key => [key, globalThis[key]]))
+  const originals = Object.fromEntries(keys.map((key) => [key, globalThis[key]]))
   const route = reactive({ path, hash: '', query: {}, params: project ? { project } : {} })
   const routes = []
-  const setRoute = value => {
+  const setRoute = (value) => {
     route.path = typeof value === 'string' ? value : value.path
     route.params = route.path.startsWith('/project/') ? { project: route.path.slice('/project/'.length) } : {}
     route.query = typeof value === 'string' ? {} : value.query || {}
@@ -19,25 +22,52 @@ function harness(t, path = '/', project = null) {
   }
   globalThis.useRoute = () => route
   globalThis.useRouter = () => ({
-    push: value => { routes.push({ method: 'push', value }); setRoute(value); return Promise.resolve() },
-    replace: value => { routes.push({ method: 'replace', value }); setRoute(value); return Promise.resolve() },
+    push: (value) => {
+      routes.push({ method: 'push', value })
+      setRoute(value)
+      return Promise.resolve()
+    },
+    replace: (value) => {
+      routes.push({ method: 'replace', value })
+      setRoute(value)
+      return Promise.resolve()
+    },
   })
   const targets = { '#projects': { id: 'projects' }, '#about': { id: 'about' }, '#top': { id: 'top' } }
   const scrolls = []
-  globalThis.document = { querySelector: id => targets[id] }
+  globalThis.document = { querySelector: (id) => targets[id] }
   globalThis.window = { scrollY: 460, scrollTo: () => {} }
   globalThis.matchMedia = () => ({ matches: false })
-  const lenis = { scrollTo: (target, options) => { scrolls.push({ target, options }); if (options.immediate && typeof target === 'number') window.scrollY = target } }
+  const lenis = {
+    scrollTo: (target, options) => {
+      scrolls.push({ target, options })
+      if (options.immediate && typeof target === 'number') window.scrollY = target
+    },
+  }
   const loading = ref(true)
   let navigation
-  const renderer = createRenderer({ createComment: () => ({}), insert() {}, remove() {}, parentNode: () => null, nextSibling: () => null })
-  const app = renderer.createApp({ setup() { navigation = usePortfolioNavigation(() => lenis, loading); return () => null } })
+  const renderer = createRenderer({
+    createComment: () => ({}),
+    insert() {},
+    remove() {},
+    parentNode: () => null,
+    nextSibling: () => null,
+  })
+  const app = renderer.createApp({
+    setup() {
+      navigation = usePortfolioNavigation(() => lenis, loading)
+      return () => null
+    },
+  })
   app.mount({})
-  t.after(() => { app.unmount(); Object.assign(globalThis, originals) })
+  t.after(() => {
+    app.unmount()
+    Object.assign(globalThis, originals)
+  })
   return { route, routes, scrolls, loading, navigation, targets }
 }
 
-test('section landing URLs disappear immediately and scroll only after loading', async t => {
+test('section landing URLs disappear immediately and scroll only after loading', async (t) => {
   const state = harness(t, '/project')
   assert.equal(state.route.path, '/')
   assert.equal(state.routes[0].method, 'replace')
@@ -49,7 +79,7 @@ test('section landing URLs disappear immediately and scroll only after loading',
   assert.equal(state.scrolls.at(-1).options.duration, 1.2)
 })
 
-test('a project landing reveals details only after the entry scroll completes', async t => {
+test('a project landing reveals details only after the entry scroll completes', async (t) => {
   const state = harness(t, '/project/sites', 'sites')
   assert.equal(state.routes.length, 0)
   state.loading.value = false
@@ -61,7 +91,7 @@ test('a project landing reveals details only after the entry scroll completes', 
   assert.equal(state.route.path, '/project/sites')
 })
 
-test('opening, closing and history changes preserve the manual card position', async t => {
+test('opening, closing and history changes preserve the manual card position', async (t) => {
   const state = harness(t)
   state.loading.value = false
   await settle()
@@ -83,7 +113,7 @@ test('opening, closing and history changes preserve the manual card position', a
   assert.equal(state.scrolls.length, 0)
 })
 
-test('a manual card choice cancels the pending landing without revealing the old card', async t => {
+test('a manual card choice cancels the pending landing without revealing the old card', async (t) => {
   const state = harness(t, '/project/sites', 'sites')
   state.loading.value = false
   await settle()
@@ -96,9 +126,16 @@ test('a manual card choice cancels the pending landing without revealing the old
   assert.equal(state.navigation.requestedProject.value, 'notice-selfbot')
 })
 
-test('navigation clicks scroll without calling the router or changing the URL', t => {
-  const originals = Object.fromEntries(['MouseEvent', 'document', 'matchMedia'].map(key => [key, globalThis[key]]))
-  class Click extends Event { button = 0; detail = 1; metaKey = false; ctrlKey = false; shiftKey = false; altKey = false }
+test('navigation clicks scroll without calling the router or changing the URL', (t) => {
+  const originals = Object.fromEntries(['MouseEvent', 'document', 'matchMedia'].map((key) => [key, globalThis[key]]))
+  class Click extends Event {
+    button = 0
+    detail = 1
+    metaKey = false
+    ctrlKey = false
+    shiftKey = false
+    altKey = false
+  }
   globalThis.MouseEvent = Click
   const target = {}
   globalThis.document = { querySelector: () => target }
@@ -106,7 +143,12 @@ test('navigation clicks scroll without calling the router or changing the URL', 
   t.after(() => Object.assign(globalThis, originals))
   const scrolls = []
   let cancelled = 0
-  const navigate = useSectionNavigation(() => ({ scrollTo: (...args) => scrolls.push(args) }), () => { cancelled++ })
+  const navigate = useSectionNavigation(
+    () => ({ scrollTo: (...args) => scrolls.push(args) }),
+    () => {
+      cancelled++
+    },
+  )
   const event = new Click('click', { cancelable: true })
   navigate(event, '#projects')
   assert.equal(event.defaultPrevented, true)

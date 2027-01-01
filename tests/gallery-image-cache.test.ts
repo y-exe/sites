@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getDecodedGalleryImage, rememberDecodedGalleryImage } from '../utils/gallery-image-cache.ts'
 
-test('decoded images are bounded, refreshed by use and expire without reusing failed loads', t => {
+test('decoded images are bounded, refreshed by use and expire without reusing failed loads', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 })
   const image = () => ({ complete: true, naturalWidth: 1000 }) as HTMLImageElement
   const first = image()

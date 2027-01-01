@@ -1,9 +1,9 @@
 export const useIntro = () => {
   const introElements = useState<HTMLElement[]>('introElements', () => [])
-  
+
   const isHeaderIntroDone = useState<boolean>('isHeaderIntroDone', () => false)
 
-  const setIntroRef = (el: any) => {
+  const setIntroRef = (el: unknown) => {
     if (el && el instanceof HTMLElement && !introElements.value.includes(el)) {
       introElements.value.push(el)
     }
@@ -18,6 +18,6 @@ export const useIntro = () => {
     introElements,
     isHeaderIntroDone,
     setIntroRef,
-    resetIntro
+    resetIntro,
   }
 }

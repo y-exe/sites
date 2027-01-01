@@ -12,7 +12,9 @@ test('published public key has valid armor, checksum and the displayed fingerpri
   assert.equal(lines.pop(), '-----END PGP PUBLIC KEY BLOCK-----')
   const checksum = lines.pop()
   assert.match(checksum, /^=[A-Za-z0-9+/]{4}$/)
-  lines.forEach(line => assert.match(line, /^[A-Za-z0-9+/]+={0,2}$/))
+  lines.forEach((line) => {
+    assert.match(line, /^[A-Za-z0-9+/]+={0,2}$/)
+  })
   const encoded = lines.join('')
   assert.equal(encoded.length % 4, 0)
   const bytes = Buffer.from(encoded, 'base64')

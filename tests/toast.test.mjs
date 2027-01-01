@@ -6,27 +6,53 @@ import { test } from 'node:test'
 import { parse, compileScript } from '@vue/compiler-sfc'
 import { createRenderer, h, nextTick, ref } from 'vue'
 
-test('notifications pause while reading, renew on copy, and return keyboard focus when dismissed', async t => {
+test('notifications pause while reading, renew on copy, and return keyboard focus when dismissed', async (t) => {
   const source = await readFile(new URL('../components/TheToast.vue', import.meta.url), 'utf8')
   const script = compileScript(parse(source).descriptor, { id: 'toast-test', genDefaultAs: 'Toast' })
   const vueUrl = pathToFileURL(createRequire(import.meta.url).resolve('vue/dist/vue.runtime.esm-bundler.js')).href
-  const code = stripTypeScriptTypes(`import { ref, computed, watch, onUnmounted } from 'vue';\nconst useSiteToast = () => ({ toast: globalThis.toastFixture });\n${script.content}\nexport default Toast`).replaceAll("from 'vue'", `from '${vueUrl}'`)
+  const code = stripTypeScriptTypes(
+    `import { ref, computed, watch, onUnmounted } from 'vue';\nconst useSiteToast = () => ({ toast: globalThis.toastFixture });\n${script.content}\nexport default Toast`,
+  ).replaceAll("from 'vue'", `from '${vueUrl}'`)
   const { default: Toast } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
   Toast.render = () => null
   const originalDocument = globalThis.document
   let focusCount = 0
-  const copyButton = { isConnected: true, focus: () => { focusCount++ } }
+  const copyButton = {
+    isConnected: true,
+    focus: () => {
+      focusCount++
+    },
+  }
   globalThis.document = { activeElement: copyButton }
   const notification = ref({ show: false, message: '', kind: 'success' })
   globalThis.toastFixture = notification
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
-  t.after(() => { globalThis.document = originalDocument; delete globalThis.toastFixture })
+  t.after(() => {
+    globalThis.document = originalDocument
+    delete globalThis.toastFixture
+  })
   const renderer = createRenderer({
-    createComment: () => ({}), insert() {}, remove() {}, parentNode: () => null, nextSibling: () => null,
-    createElement: () => ({}), createText: () => ({}), setText() {}, setElementText() {}, patchProp() {}
+    createComment: () => ({}),
+    insert() {},
+    remove() {},
+    parentNode: () => null,
+    nextSibling: () => null,
+    createElement: () => ({}),
+    createText: () => ({}),
+    setText() {},
+    setElementText() {},
+    patchProp() {},
   })
   let instance
-  const app = renderer.createApp({ render: () => h(Toast, { data: notification.value, ref: value => { instance = value } }) })
+  const app = renderer.createApp({
+    render: () =>
+      h(Toast, {
+        data: notification.value,
+        ref: (value) => {
+          instance = value
+        },
+      }),
+  })
   app.mount({})
   t.after(() => app.unmount())
   const state = () => instance.$.setupState

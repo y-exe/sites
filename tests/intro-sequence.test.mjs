@@ -13,12 +13,16 @@ test('intro elements wait for the loading sequence even before their template re
     const useSharedObserver = () => ({ getObservers: () => ({ revealObserver: observer, textObserver: observer }) });
     ${source.replace(/^import .*\r?\n/gm, '').replace('defineNuxtPlugin(', '(')}
   `)
-  const { default: setup, state, observed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
+  const {
+    default: setup,
+    state,
+    observed,
+  } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
   const directives = new Map()
   setup({ vueApp: { directive: (name, directive) => directives.set(name, directive) } })
-  const element = intro => {
+  const element = (intro) => {
     const classes = new Set(intro ? ['intro-sequence'] : [])
-    return { dataset: {}, classList: { contains: value => classes.has(value), add: value => classes.add(value) } }
+    return { dataset: {}, classList: { contains: (value) => classes.has(value), add: (value) => classes.add(value) } }
   }
   const reveal = element(true)
   const text = element(true)

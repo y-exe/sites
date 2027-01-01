@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { getTimeDetails } from '~/utils/time-details'
-import RollingText from './RollingText.vue'
 const props = defineProps<{ anchor: HTMLElement | null }>()
 const emit = defineEmits<{ close: [] }>()
 const root = ref<HTMLElement | null>(null)
@@ -9,17 +8,32 @@ const root = ref<HTMLElement | null>(null)
 const { offset, status, rtt, sync } = useNetworkTime()
 const deviceNow = ref(Date.now())
 let raf = 0
-const tick = () => { deviceNow.value = Date.now(); raf = requestAnimationFrame(tick) }
+const tick = () => {
+  deviceNow.value = Date.now()
+  raf = requestAnimationFrame(tick)
+}
 const syncedNow = computed(() => deviceNow.value + offset.value)
 const syncedSecond = computed(() => Math.floor(syncedNow.value / 1000))
 const details = computed(() => getTimeDetails(new Date(syncedSecond.value * 1000)))
 
 // JST の針・数字はミリ秒精度 (JST = UTC+9 を UTC として読む)
 const jstWall = computed(() => new Date(syncedNow.value + 9 * 3600_000))
-const jstTime = computed(() => [jstWall.value.getUTCHours(), jstWall.value.getUTCMinutes(), jstWall.value.getUTCSeconds()].map(n => String(n).padStart(2, '0')).join(':'))
+const jstTime = computed(() =>
+  [jstWall.value.getUTCHours(), jstWall.value.getUTCMinutes(), jstWall.value.getUTCSeconds()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':'),
+)
 const jstMs = computed(() => String(jstWall.value.getUTCMilliseconds()).padStart(3, '0'))
-const msOfDay = computed(() => ((jstWall.value.getUTCHours() * 60 + jstWall.value.getUTCMinutes()) * 60 + jstWall.value.getUTCSeconds()) * 1000 + jstWall.value.getUTCMilliseconds())
-const hands = computed(() => ({ hour: msOfDay.value / 120000, minute: msOfDay.value / 10000, second: msOfDay.value / 1000 * 6 }))
+const msOfDay = computed(
+  () =>
+    ((jstWall.value.getUTCHours() * 60 + jstWall.value.getUTCMinutes()) * 60 + jstWall.value.getUTCSeconds()) * 1000 +
+    jstWall.value.getUTCMilliseconds(),
+)
+const hands = computed(() => ({
+  hour: msOfDay.value / 120000,
+  minute: msOfDay.value / 10000,
+  second: (msOfDay.value / 1000) * 6,
+}))
 
 const offsetText = computed(() => {
   const seconds = offset.value / 1000
@@ -42,23 +56,52 @@ const dismiss = (restore = false) => {
 }
 const place = () => {
   if (dismissed || !root.value || !props.anchor) return
-  const anchor = props.anchor.getBoundingClientRect(), width = document.documentElement.clientWidth, height = window.innerHeight
-  if (anchor.bottom < 0 || anchor.top > height || anchor.right < 0 || anchor.left > width) { dismiss(); return }
+  const anchor = props.anchor.getBoundingClientRect(),
+    width = document.documentElement.clientWidth,
+    height = window.innerHeight
+  if (anchor.bottom < 0 || anchor.top > height || anchor.right < 0 || anchor.left > width) {
+    dismiss()
+    return
+  }
   const panelWidth = `${Math.max(0, Math.min(304, width - 24))}px`
   root.value.style.width = panelWidth
-  const box = { width: root.value.offsetWidth, height: root.value.offsetHeight }, below = height - anchor.bottom - 22, above = anchor.top - 22
+  const box = { width: root.value.offsetWidth, height: root.value.offsetHeight },
+    below = height - anchor.bottom - 22,
+    above = anchor.top - 22
   const useBelow = below >= box.height || below >= above
   const left = Math.max(12, Math.min(anchor.left + anchor.width / 2 - box.width / 2, width - box.width - 12))
-  const top = Math.max(12, Math.min(useBelow ? anchor.bottom + 10 : anchor.top - box.height - 10, height - box.height - 12))
-  position.value = { width: panelWidth, left: `${left}px`, top: `${top}px`, transformOrigin: `${Math.max(0, Math.min(box.width, anchor.left + anchor.width / 2 - left))}px ${useBelow ? 'top' : 'bottom'}` }
+  const top = Math.max(
+    12,
+    Math.min(useBelow ? anchor.bottom + 10 : anchor.top - box.height - 10, height - box.height - 12),
+  )
+  position.value = {
+    width: panelWidth,
+    left: `${left}px`,
+    top: `${top}px`,
+    transformOrigin: `${Math.max(0, Math.min(box.width, anchor.left + anchor.width / 2 - left))}px ${useBelow ? 'top' : 'bottom'}`,
+  }
 }
 useResizeObserver(root, place)
 useEventListener('resize', place)
 useEventListener('scroll', place, { capture: true, passive: true })
 onClickOutside(root, () => dismiss(), { ignore: [() => props.anchor] })
-const leaveFocus = (event: FocusEvent) => { if (event.relatedTarget && !root.value?.contains(event.relatedTarget as Node) && event.relatedTarget !== props.anchor) dismiss() }
-useEventListener('keydown', (event: KeyboardEvent) => { if (!dismissed && event.key === 'Escape') { event.preventDefault(); dismiss(true) } })
-onMounted(async () => { place(); raf = requestAnimationFrame(tick); void sync(); await nextTick(); if (!dismissed) root.value?.focus({ preventScroll: true }) })
+const leaveFocus = (event: FocusEvent) => {
+  if (event.relatedTarget && !root.value?.contains(event.relatedTarget as Node) && event.relatedTarget !== props.anchor)
+    dismiss()
+}
+useEventListener('keydown', (event: KeyboardEvent) => {
+  if (!dismissed && event.key === 'Escape') {
+    event.preventDefault()
+    dismiss(true)
+  }
+})
+onMounted(async () => {
+  place()
+  raf = requestAnimationFrame(tick)
+  void sync()
+  await nextTick()
+  if (!dismissed) root.value?.focus({ preventScroll: true })
+})
 onUnmounted(() => cancelAnimationFrame(raf))
 </script>
 <template>

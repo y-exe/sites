@@ -16,11 +16,15 @@ export const contactDestinations: Record<string, string> = {
 }
 
 export const projectPath = (name: string) => `/project/${encodeURIComponent(name)}`
-export const sectionPath = (id: string) => id === '#about' ? '/about' : id === '#projects' ? '/project' : '/'
-export const isPortfolioPath = (path: string) => path !== '/project/_payload.json'
-  && /^\/(?:about|project(?:\/[A-Za-z0-9_.-]+)?)?\/?$/.test(path)
-export const portfolioSection = (path: string, hash = '') => path.startsWith('/project') || hash === '#projects'
-  ? '#projects' : path === '/about' || hash === '#about' ? '#about' : '#top'
+export const sectionPath = (id: string) => (id === '#about' ? '/about' : id === '#projects' ? '/project' : '/')
+export const isPortfolioPath = (path: string) =>
+  path !== '/project/_payload.json' && /^\/(?:about|project(?:\/[A-Za-z0-9_.-]+)?)?\/?$/.test(path)
+export const portfolioSection = (path: string, hash = '') =>
+  path.startsWith('/project') || hash === '#projects'
+    ? '#projects'
+    : path === '/about' || hash === '#about'
+      ? '#about'
+      : '#top'
 
 export function outboundPathFor(href: string): string {
   const contact = Object.entries(contactDestinations).find(([, destination]) => destination === href)
@@ -30,6 +34,8 @@ export function outboundPathFor(href: string): string {
     if (url.origin === 'https://github.com' && (url.pathname === '/y-exe' || url.pathname.startsWith('/y-exe/'))) {
       return `/github${url.pathname.slice('/y-exe'.length)}${url.search}${url.hash}`
     }
-  } catch { /* Relative and non-web links remain unchanged. */ }
+  } catch {
+    /* Relative and non-web links remain unchanged. */
+  }
   return href
 }

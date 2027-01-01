@@ -21,13 +21,19 @@ export const usePlayState = () => {
   const mood = useState('play-mood', () => 0)
   const sleeping = useState('play-sleeping', () => false)
   const panel = useState<'letters' | null>('play-panel', () => null)
-  const face = computed(() => sleeping.value ? '(－ω－) zzZ' : playMoods[mood.value % playMoods.length]!.face)
-  const label = computed(() => sleeping.value ? 'Sleeping...' : playMoods[mood.value % playMoods.length]!.label)
+  const face = computed(() => (sleeping.value ? '(－ω－) zzZ' : playMoods[mood.value % playMoods.length]?.face))
+  const label = computed(() => (sleeping.value ? 'Sleeping...' : playMoods[mood.value % playMoods.length]?.label))
   const burst = useState('play-burst', () => ({ count: 0, last: 0, rareAt: 4 }))
   const react = () => {
-    if (sleeping.value) { sleeping.value = false; return }
+    if (sleeping.value) {
+      sleeping.value = false
+      return
+    }
     const now = Date.now()
-    if (now - burst.value.last > 900) { burst.value.count = 0; burst.value.rareAt = 3 + Math.floor(Math.random() * 3) }
+    if (now - burst.value.last > 900) {
+      burst.value.count = 0
+      burst.value.rareAt = 3 + Math.floor(Math.random() * 3)
+    }
     burst.value.last = now
     burst.value.count++
     if (burst.value.count >= burst.value.rareAt) {

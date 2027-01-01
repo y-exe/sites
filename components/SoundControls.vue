@@ -5,14 +5,20 @@ const level = ref(enabled.value ? 1 : 0)
 const beat = ref(0)
 let spring: ReturnType<typeof createSpring<'level' | 'beat'>> | undefined
 onMounted(() => {
-  spring = createSpring({ level: level.value, beat: 0 }, value => {
-    level.value = value.level
-    beat.value = value.beat
-  }, { stiffness: 300, damping: 18 })
+  spring = createSpring(
+    { level: level.value, beat: 0 },
+    (value) => {
+      level.value = value.level
+      beat.value = value.beat
+    },
+    { stiffness: 300, damping: 18 },
+  )
   restore()
 })
-watch(enabled, value => spring?.to({ level: value ? 1 : 0, beat: 0 }))
-watch(pulse, () => { if (enabled.value) spring?.kick({ beat: 9 }) })
+watch(enabled, (value) => spring?.to({ level: value ? 1 : 0, beat: 0 }))
+watch(pulse, () => {
+  if (enabled.value) spring?.kick({ beat: 9 })
+})
 onUnmounted(() => spring?.stop())
 const visibility = computed(() => Math.max(0, Math.min(1, level.value)))
 </script>

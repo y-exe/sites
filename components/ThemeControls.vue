@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ThemeGlyph from '~/components/ThemeGlyph.vue'
 defineProps<{ isDarkMode: boolean }>()
 const emit = defineEmits(['toggle-theme'])
 </script>

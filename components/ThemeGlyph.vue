@@ -2,12 +2,20 @@
 import { createSpring } from '~/utils/spring'
 const props = defineProps<{ sun: boolean }>()
 const maskId = `theme-cutout-${useId().replace(/:/g, '')}`
-const shape = reactive({ radius: props.sun ? 5 : 8, cutout: props.sun ? 29 : 16, rays: props.sun ? 1 : 0, turn: props.sun ? 0 : -65 })
+const shape = reactive({
+  radius: props.sun ? 5 : 8,
+  cutout: props.sun ? 29 : 16,
+  rays: props.sun ? 1 : 0,
+  turn: props.sun ? 0 : -65,
+})
 let spring: ReturnType<typeof createSpring<'radius' | 'cutout' | 'rays' | 'turn'>> | undefined
 onMounted(() => {
-  spring = createSpring({ ...shape }, values => Object.assign(shape, values), { stiffness: 220, damping: 17 })
+  spring = createSpring({ ...shape }, (values) => Object.assign(shape, values), { stiffness: 220, damping: 17 })
 })
-watch(() => props.sun, sun => spring?.to({ radius: sun ? 5 : 8, cutout: sun ? 29 : 16, rays: sun ? 1 : 0, turn: sun ? 0 : -65 }))
+watch(
+  () => props.sun,
+  (sun) => spring?.to({ radius: sun ? 5 : 8, cutout: sun ? 29 : 16, rays: sun ? 1 : 0, turn: sun ? 0 : -65 }),
+)
 onUnmounted(() => spring?.stop())
 </script>
 <template>

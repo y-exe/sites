@@ -9,7 +9,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let scrollTimer: ReturnType<typeof setTimeout> | undefined
 let anchorObserver: MutationObserver | undefined
 let keyboardNavigation = false
-let lastMouse: { x: number, y: number } | null = null
+let lastMouse: { x: number; y: number } | null = null
 let lastTarget: HTMLElement | null = null
 let lastHiddenAt = 0
 const place = () => {
@@ -26,7 +26,10 @@ const place = () => {
   const top = below.value
     ? Math.max(margin, Math.min(viewportHeight - height - margin, rect.bottom + 7))
     : Math.max(height + margin, Math.min(viewportHeight - margin, rect.top - 7))
-  position.value = { left: `${Math.max(halfWidth + margin, Math.min(viewportWidth - halfWidth - margin, x))}px`, top: `${top}px` }
+  position.value = {
+    left: `${Math.max(halfWidth + margin, Math.min(viewportWidth - halfWidth - margin, x))}px`,
+    top: `${top}px`,
+  }
 }
 const move = (event: PointerEvent) => {
   if (event.pointerType !== 'mouse') return
@@ -40,7 +43,10 @@ const move = (event: PointerEvent) => {
 const hide = (byScroll = false) => {
   clearTimeout(timer)
   // スクロールで消した場合だけ「同じ対象への即再表示」を許可する (キーボードやクリックで消した後は通常遅延)
-  if (anchor && byScroll) { lastTarget = anchor; lastHiddenAt = Date.now() }
+  if (anchor && byScroll) {
+    lastTarget = anchor
+    lastHiddenAt = Date.now()
+  }
   anchorObserver?.disconnect()
   if (anchor) {
     if (description) anchor.setAttribute('aria-describedby', description)
@@ -54,15 +60,21 @@ const present = (target: HTMLElement, immediate = false) => {
   hide()
   anchor = target
   description = target.getAttribute('aria-describedby')
-  timer = setTimeout(() => {
-    if (!target.isConnected) return hide()
-    text.value = target.dataset.tooltip || ''
-    place()
-    nextTick(place)
-    anchorObserver = new MutationObserver(() => { text.value = target.dataset.tooltip || ''; nextTick(place) })
-    anchorObserver.observe(target, { attributes: true, attributeFilter: ['data-tooltip'] })
-    target.setAttribute('aria-describedby', [description, 'site-tooltip'].filter(Boolean).join(' '))
-  }, immediate || (target === lastTarget && Date.now() - lastHiddenAt < 600) ? 0 : 100)
+  timer = setTimeout(
+    () => {
+      if (!target.isConnected) return hide()
+      text.value = target.dataset.tooltip || ''
+      place()
+      nextTick(place)
+      anchorObserver = new MutationObserver(() => {
+        text.value = target.dataset.tooltip || ''
+        nextTick(place)
+      })
+      anchorObserver.observe(target, { attributes: true, attributeFilter: ['data-tooltip'] })
+      target.setAttribute('aria-describedby', [description, 'site-tooltip'].filter(Boolean).join(' '))
+    },
+    immediate || (target === lastTarget && Date.now() - lastHiddenAt < 600) ? 0 : 100,
+  )
 }
 const show = (event: Event) => {
   if (event.type === 'focusin' && !keyboardNavigation) return
@@ -78,7 +90,10 @@ const checkUnderCursor = () => {
   if (!lastMouse || anchor) return
   const target = document.elementFromPoint(lastMouse.x, lastMouse.y)?.closest<HTMLElement>('[data-tooltip]')
   if (target) present(target, true)
-  else if (scrollChecks < 5) { scrollChecks++; scrollTimer = setTimeout(checkUnderCursor, 150) }
+  else if (scrollChecks < 5) {
+    scrollChecks++
+    scrollTimer = setTimeout(checkUnderCursor, 150)
+  }
 }
 const onScroll = () => {
   if (anchor && lastMouse) {
@@ -93,7 +108,9 @@ const onScroll = () => {
   scrollChecks = 0
   scrollTimer = setTimeout(checkUnderCursor, 160)
 }
-const leave = (event: Event) => { if (anchor?.contains(event.target as Node) && !anchor.contains((event as FocusEvent).relatedTarget as Node)) hide() }
+const leave = (event: Event) => {
+  if (anchor?.contains(event.target as Node) && !anchor.contains((event as FocusEvent).relatedTarget as Node)) hide()
+}
 const key = (event: KeyboardEvent) => {
   keyboardNavigation = event.key === 'Tab'
   if (['Escape', 'Enter', ' '].includes(event.key)) hide()
@@ -101,24 +118,32 @@ const key = (event: KeyboardEvent) => {
 const pointerDown = (event: PointerEvent) => {
   keyboardNavigation = false
   // 表示中のツールチップと同じ対象を押しただけなら消さない (文言の変化は observer が追従)
-  if (anchor && anchor.contains(event.target as Node)) return
+  if (anchor?.contains(event.target as Node)) return
   hide()
 }
 onMounted(() => {
-  document.addEventListener('pointerover', show); document.addEventListener('focusin', show)
+  document.addEventListener('pointerover', show)
+  document.addEventListener('focusin', show)
   document.addEventListener('pointermove', move, { passive: true })
-  document.addEventListener('pointerout', leave); document.addEventListener('focusout', leave)
-  document.addEventListener('pointerdown', pointerDown); document.addEventListener('keydown', key)
-  window.addEventListener('scroll', onScroll, { capture: true, passive: true }); window.addEventListener('resize', hide)
+  document.addEventListener('pointerout', leave)
+  document.addEventListener('focusout', leave)
+  document.addEventListener('pointerdown', pointerDown)
+  document.addEventListener('keydown', key)
+  window.addEventListener('scroll', onScroll, { capture: true, passive: true })
+  window.addEventListener('resize', hide)
 })
 onUnmounted(() => {
   hide()
   clearTimeout(scrollTimer)
-  document.removeEventListener('pointerover', show); document.removeEventListener('focusin', show)
+  document.removeEventListener('pointerover', show)
+  document.removeEventListener('focusin', show)
   document.removeEventListener('pointermove', move)
-  document.removeEventListener('pointerout', leave); document.removeEventListener('focusout', leave)
-  document.removeEventListener('pointerdown', pointerDown); document.removeEventListener('keydown', key)
-  window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', hide)
+  document.removeEventListener('pointerout', leave)
+  document.removeEventListener('focusout', leave)
+  document.removeEventListener('pointerdown', pointerDown)
+  document.removeEventListener('keydown', key)
+  window.removeEventListener('scroll', onScroll, true)
+  window.removeEventListener('resize', hide)
 })
 </script>
 <template><Teleport to="body"><Transition name="tooltip"><div v-if="text" ref="tooltipElement" id="site-tooltip" role="tooltip" class="site-tooltip" :class="{ 'is-below': below }" :style="position">{{ text }}</div></Transition></Teleport></template>

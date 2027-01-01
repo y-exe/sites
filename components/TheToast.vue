@@ -16,7 +16,8 @@ const stopTimer = () => {
 }
 const dismiss = () => {
   stopTimer()
-  if (document.activeElement === dismissButton.value && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
+  if (document.activeElement === dismissButton.value && previousFocus?.isConnected)
+    previousFocus.focus({ preventScroll: true })
   toast.value = { ...toast.value, show: false }
 }
 const startTimer = () => {
@@ -24,15 +25,28 @@ const startTimer = () => {
   started = Date.now()
   timer = setTimeout(dismiss, remaining)
 }
-const focusOut = (event: FocusEvent) => { focused.value = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node) }
-watch(() => props.data, data => {
+const focusOut = (event: FocusEvent) => {
+  focused.value = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node)
+}
+watch(
+  () => props.data,
+  (data) => {
+    stopTimer()
+    if (!data.show) {
+      hovered.value = false
+      focused.value = false
+      return
+    }
+    if (!focused.value) previousFocus = document.activeElement as HTMLElement | null
+    remaining = data.kind === 'error' ? 6000 : 3000
+    startTimer()
+  },
+  { immediate: true },
+)
+watch(paused, (value) => {
   stopTimer()
-  if (!data.show) { hovered.value = false; focused.value = false; return }
-  if (!focused.value) previousFocus = document.activeElement as HTMLElement | null
-  remaining = data.kind === 'error' ? 6000 : 3000
-  startTimer()
-}, { immediate: true })
-watch(paused, value => { stopTimer(); if (!value) startTimer() })
+  if (!value) startTimer()
+})
 onUnmounted(stopTimer)
 </script>
 

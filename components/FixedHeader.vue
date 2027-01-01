@@ -7,7 +7,8 @@ const { y: scrollY } = useWindowScroll()
 const isScrolledDown = computed(() => scrollY.value > 50)
 const currentTime = useDateFormat(useNow(), 'HH:mm:ss')
 
-const historyLogo = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0zIDExYTkgOSAwIDEgMSAyLjYgNy40TTMgNHY3aDdNMTIgN3Y1bDMgMiIvPjwvc3ZnPg=='
+const historyLogo =
+  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0zIDExYTkgOSAwIDEgMSAyLjYgNy40TTMgNHY3aDdNMTIgN3Y1bDMgMiIvPjwvc3ZnPg=='
 const lastCommitLabelUrl = `https://img.shields.io/badge/Last_Commit-555?${new URLSearchParams({
   style: 'flat',
   logo: historyLogo,
@@ -16,7 +17,7 @@ const lastCommitBadgeUrl = 'https://img.shields.io/github/last-commit/y-exe/site
 
 const headerClasses = computed(() => ({
   'is-visible': isHeaderIntroDone.value && !isScrolledDown.value,
-  'hidden': isScrolledDown.value
+  hidden: isScrolledDown.value,
 }))
 </script>
 

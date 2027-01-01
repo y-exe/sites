@@ -7,11 +7,11 @@ export const useSharedObserver = () => {
     if (revealObserver) return
 
     const callback = (entries: IntersectionObserverEntry[]) => {
-      entries.forEach(entry => {
+      entries.forEach((entry) => {
         entry.target.classList.toggle('is-visible', entry.isIntersecting)
       })
     }
-    
+
     revealObserver = new IntersectionObserver(callback)
     textObserver = new IntersectionObserver(callback, { threshold: 0.2 })
   }
@@ -23,6 +23,6 @@ export const useSharedObserver = () => {
 
   return {
     initObservers,
-    getObservers
+    getObservers,
   }
 }

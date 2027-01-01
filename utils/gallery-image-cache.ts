@@ -14,5 +14,9 @@ export const rememberDecodedGalleryImage = (src: string, image: HTMLImageElement
   if (!image.complete || !image.naturalWidth) return
   decodedImages.delete(src)
   decodedImages.set(src, { image, decodedAt: Date.now() })
-  while (decodedImages.size > 4) decodedImages.delete(decodedImages.keys().next().value!)
+  while (decodedImages.size > 4) {
+    const oldest = decodedImages.keys().next()
+    if (oldest.done) break
+    decodedImages.delete(oldest.value)
+  }
 }

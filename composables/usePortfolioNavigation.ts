@@ -6,8 +6,13 @@ import { projectPath } from '../utils/site-links.ts'
 export const usePortfolioNavigation = (getLenis: () => Lenis | null, isLoading: Ref<boolean>) => {
   const route = useRoute()
   const router = useRouter()
-  const routeProject = computed(() => typeof route.params.project === 'string' ? route.params.project
-    : typeof route.query.project === 'string' ? route.query.project : null)
+  const routeProject = computed(() =>
+    typeof route.params.project === 'string'
+      ? route.params.project
+      : typeof route.query.project === 'string'
+        ? route.query.project
+        : null,
+  )
   const entry = portfolioEntry(route.path, route.hash, routeProject.value)
   const projectLinkReady = ref(!entry?.project)
   let entryPending = Boolean(entry)
@@ -30,8 +35,12 @@ export const usePortfolioNavigation = (getLenis: () => Lenis | null, isLoading: 
     const target = document.querySelector<HTMLElement>(entry.section)
     if (target) {
       scrolling = true
-      await new Promise<void>(resolve => {
-        finishScroll = () => { finishScroll = undefined; scrolling = false; resolve() }
+      await new Promise<void>((resolve) => {
+        finishScroll = () => {
+          finishScroll = undefined
+          scrolling = false
+          resolve()
+        }
         const lenis = getLenis()
         if (lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           lenis.scrollTo(entry.section === '#top' ? 0 : target, { duration: 1.2, onComplete: finishScroll })
@@ -59,8 +68,14 @@ export const usePortfolioNavigation = (getLenis: () => Lenis | null, isLoading: 
     }
     if (!isLoading.value) void runEntryNavigation()
   })
-  watch(isLoading, loading => { if (!loading && entryPending) void runEntryNavigation() }, { flush: 'post' })
-  watch(routeProject, name => {
+  watch(
+    isLoading,
+    (loading) => {
+      if (!loading && entryPending) void runEntryNavigation()
+    },
+    { flush: 'post' },
+  )
+  watch(routeProject, (name) => {
     if (entryPending && entry?.project && name !== entry.project) cancelEntryNavigation()
     if (!entryPending) projectLinkReady.value = true
   })
@@ -77,7 +92,9 @@ export const usePortfolioNavigation = (getLenis: () => Lenis | null, isLoading: 
   }
 
   return {
-    requestedProject: computed(() => !isLoading.value && projectLinkReady.value ? routeProject.value : null),
-    openProjectLink, clearProjectLink, cancelEntryNavigation,
+    requestedProject: computed(() => (!isLoading.value && projectLinkReady.value ? routeProject.value : null)),
+    openProjectLink,
+    clearProjectLink,
+    cancelEntryNavigation,
   }
 }

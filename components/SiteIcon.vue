@@ -1,6 +1,41 @@
 <script setup lang="ts">
-import AnimatedIconShape from '~/components/AnimatedIconShape.vue'
-defineProps<{ name: 'image' | 'link' | 'alert' | 'search' | 'zoom-in' | 'zoom-out' | 'eye' | 'arrow' | 'up' | 'download' | 'chevron' | 'back' | 'close' | 'copy' | 'check' | 'external' | 'expand' | 'sun' | 'moon' | 'monitor' | 'clock' | 'user' | 'pin' | 'star' | 'fork' | 'code' | 'play' | 'pause' | 'replay' | 'mail' | 'more'; size?: number; expanded?: boolean; checked?: boolean }>()
+defineProps<{
+  name:
+    | 'image'
+    | 'link'
+    | 'alert'
+    | 'search'
+    | 'zoom-in'
+    | 'zoom-out'
+    | 'eye'
+    | 'arrow'
+    | 'up'
+    | 'download'
+    | 'chevron'
+    | 'back'
+    | 'close'
+    | 'copy'
+    | 'check'
+    | 'external'
+    | 'expand'
+    | 'sun'
+    | 'moon'
+    | 'monitor'
+    | 'clock'
+    | 'user'
+    | 'pin'
+    | 'star'
+    | 'fork'
+    | 'code'
+    | 'play'
+    | 'pause'
+    | 'replay'
+    | 'mail'
+    | 'more'
+  size?: number
+  expanded?: boolean
+  checked?: boolean
+}>()
 </script>
 <template>
   <svg class="site-icon" :class="`icon-${name}`" :width="size || 20" :height="size || 20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

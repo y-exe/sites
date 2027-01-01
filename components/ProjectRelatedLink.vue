@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { outboundPathFor } from '~/utils/site-links'
 
 const props = defineProps<{ href: string; via?: string }>()
 const failed = ref(false)
 const url = computed(() => {
-  try { return new URL(props.href) } catch { return null }
+  try {
+    return new URL(props.href)
+  } catch {
+    return null
+  }
 })
-const label = computed(() => url.value ? `${url.value.host}${url.value.pathname === '/' ? '' : url.value.pathname}` : props.href)
-const favicon = computed(() => url.value ? `https://www.google.com/s2/favicons?domain=${url.value.hostname}&sz=32` : '')
-watch(favicon, () => { failed.value = false })
+const label = computed(() =>
+  url.value ? `${url.value.host}${url.value.pathname === '/' ? '' : url.value.pathname}` : props.href,
+)
+const favicon = computed(() =>
+  url.value ? `https://www.google.com/s2/favicons?domain=${url.value.hostname}&sz=32` : '',
+)
+watch(favicon, () => {
+  failed.value = false
+})
 </script>
 
 <template>

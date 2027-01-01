@@ -1,27 +1,73 @@
 <script setup lang="ts">
 import { createSpring } from '~/utils/spring'
-const mode = ref('machine'), speed = ref(1), stiffness = ref(1), running = ref(true), angle = ref(0), picked = ref(-1), tracing = ref(false)
-const root = ref<HTMLElement | null>(null), letters = 'yexe.net', pitches = [60, 62, 64, 67, 69, 72, 74, 76]
-const audio = useToyAudio(), { enabled, toggle } = useInteractionSound()
-const reduced = usePreferredReducedMotion(), links = ref(Array.from({ length: 7 }, () => true)), parked = ref(Array.from({ length: 8 }, () => 0))
+const mode = ref('machine'),
+  speed = ref(1),
+  stiffness = ref(1),
+  running = ref(true),
+  angle = ref(0),
+  picked = ref(-1),
+  tracing = ref(false)
+const root = ref<HTMLElement | null>(null),
+  letters = 'yexe.net',
+  pitches = [60, 62, 64, 67, 69, 72, 74, 76]
+const audio = useToyAudio(),
+  { enabled, toggle } = useInteractionSound()
+const reduced = usePreferredReducedMotion(),
+  links = ref(Array.from({ length: 7 }, () => true)),
+  parked = ref(Array.from({ length: 8 }, () => 0))
 const poses = ref(Array.from({ length: 8 }, () => ({ y: 0, angle: 0 })))
 const springOptions = { stiffness: 180, damping: 13 }
 const motions: ReturnType<typeof createSpring<'y' | 'angle'>>[] = []
-watch(stiffness, value => { springOptions.stiffness = 180 * value })
-const loop = useNoteLoop(index => hit(index), speed)
-let frame = 0, previous = 0, markerTimer: ReturnType<typeof setTimeout> | undefined, lastHit = -1
+watch(stiffness, (value) => {
+  springOptions.stiffness = 180 * value
+})
+const loop = useNoteLoop((index) => hit(index), speed)
+let frame = 0,
+  previous = 0,
+  markerTimer: ReturnType<typeof setTimeout> | undefined,
+  lastHit = -1
 let crank: { id: number; x: number; angle: number } | null = null
 const connected = (index: number) => links.value.slice(0, index).every(Boolean)
-const phaseAt = (index: number) => connected(index) ? angle.value : parked.value[index]!
-const disconnect = (index: number) => { parked.value = parked.value.map((_, i) => phaseAt(i)); links.value[index] = !links.value[index] }
-const crankStart = (event: PointerEvent) => { if (event.button === 0 && event.isPrimary) { crank = { id: event.pointerId, x: event.clientX, angle: angle.value }; (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId) } }
-const crankMove = (event: PointerEvent) => { if (crank?.id === event.pointerId) { running.value = false; angle.value = crank.angle + (event.clientX - crank.x) * 2 } }
-const hit = (index: number) => { picked.value = index; clearTimeout(markerTimer); markerTimer = setTimeout(() => { picked.value = -1 }, 180); void audio.note(pitches[index]!, .35, 'sine') }
-const touchLetter = (index: number) => { if (!tracing.value || lastHit === index) return; lastHit = index; hit(index); loop.capture(index) }
+const phaseAt = (index: number) => (connected(index) ? angle.value : (parked.value[index] ?? 0))
+const disconnect = (index: number) => {
+  parked.value = parked.value.map((_, i) => phaseAt(i))
+  links.value[index] = !links.value[index]
+}
+const crankStart = (event: PointerEvent) => {
+  if (event.button === 0 && event.isPrimary) {
+    crank = { id: event.pointerId, x: event.clientX, angle: angle.value }
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  }
+}
+const crankMove = (event: PointerEvent) => {
+  if (crank?.id === event.pointerId) {
+    running.value = false
+    angle.value = crank.angle + (event.clientX - crank.x) * 2
+  }
+}
+const hit = (index: number) => {
+  picked.value = index
+  clearTimeout(markerTimer)
+  markerTimer = setTimeout(() => {
+    picked.value = -1
+  }, 180)
+  void audio.note(pitches[index] ?? 60, 0.35, 'sine')
+}
+const touchLetter = (index: number) => {
+  if (!tracing.value || lastHit === index) return
+  lastHit = index
+  hit(index)
+  loop.capture(index)
+}
 const begin = (event: PointerEvent) => {
   if (event.button !== 0 || !event.isPrimary) return
-  loop.stop(); loop.record(); tracing.value = true; picked.value = -1; lastHit = -1
-  const index = Number((event.target as Element).closest('[data-letter]')?.getAttribute('data-letter')); if (Number.isFinite(index)) touchLetter(index)
+  loop.stop()
+  loop.record()
+  tracing.value = true
+  picked.value = -1
+  lastHit = -1
+  const index = Number((event.target as Element).closest('[data-letter]')?.getAttribute('data-letter'))
+  if (Number.isFinite(index)) touchLetter(index)
   root.value?.setPointerCapture(event.pointerId)
 }
 const move = (event: PointerEvent) => {
@@ -30,18 +76,52 @@ const move = (event: PointerEvent) => {
   if (node && root.value?.contains(node)) touchLetter(Number(node.getAttribute('data-letter')))
   else lastHit = -1
 }
-const end = () => { if (!tracing.value) return; tracing.value = false; loop.start() }
-const tick = (time: number) => {
-  if (running.value && mode.value === 'machine' && !document.hidden && reduced.value !== 'reduce') angle.value += Math.min(64, time - (previous || time)) * .09 * speed.value
-  if (mode.value === 'machine' && !document.hidden) motions.forEach((motion, index) => { const phase = phaseAt(index) * Math.PI / 180 + index * .65; motion.to({ y: Math.sin(phase) * 15, angle: Math.cos(phase) * 12 }) })
-  previous = time; frame = requestAnimationFrame(tick)
+const end = () => {
+  if (!tracing.value) return
+  tracing.value = false
+  loop.start()
 }
-onMounted(() => { for (let i = 0; i < 8; i++) motions.push(createSpring({ y: 0, angle: 0 }, value => { poses.value[i] = value }, springOptions)); frame = requestAnimationFrame(tick) })
-watch(mode, () => { loop.stop(); tracing.value = false; audio.stop() })
-watch(enabled, value => { if (!value) loop.stop() })
-onUnmounted(() => { cancelAnimationFrame(frame); clearTimeout(markerTimer); motions.forEach(motion => motion.stop()) })
+const tick = (time: number) => {
+  if (running.value && mode.value === 'machine' && !document.hidden && reduced.value !== 'reduce')
+    angle.value += Math.min(64, time - (previous || time)) * 0.09 * speed.value
+  if (mode.value === 'machine' && !document.hidden)
+    motions.forEach((motion, index) => {
+      const phase = (phaseAt(index) * Math.PI) / 180 + index * 0.65
+      motion.to({ y: Math.sin(phase) * 15, angle: Math.cos(phase) * 12 })
+    })
+  previous = time
+  frame = requestAnimationFrame(tick)
+}
+onMounted(() => {
+  for (let i = 0; i < 8; i++)
+    motions.push(
+      createSpring(
+        { y: 0, angle: 0 },
+        (value) => {
+          poses.value[i] = value
+        },
+        springOptions,
+      ),
+    )
+  frame = requestAnimationFrame(tick)
+})
+watch(mode, () => {
+  loop.stop()
+  tracing.value = false
+  audio.stop()
+})
+watch(enabled, (value) => {
+  if (!value) loop.stop()
+})
+onUnmounted(() => {
+  cancelAnimationFrame(frame)
+  clearTimeout(markerTimer)
+  motions.forEach((motion) => {
+    motion.stop()
+  })
+})
 const letterStyle = (index: number) => {
-  const pose = poses.value[index]!
+  const pose = poses.value[index] ?? { y: 0, angle: 0 }
   return mode.value === 'machine' ? { transform: `translateY(${pose.y}px) rotate(${pose.angle}deg)` } : {}
 }
 </script>
