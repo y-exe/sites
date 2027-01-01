@@ -25,6 +25,15 @@ const emit = defineEmits<{ retry: []; 'close-link': []; 'open-link': [name: stri
 const { copy } = useSiteToast()
 const projectLinkCopied = ref(false)
 let projectLinkTimer: ReturnType<typeof setTimeout> | undefined
+const sectionLinkCopied = ref(false)
+let sectionLinkTimer: ReturnType<typeof setTimeout> | undefined
+const copySectionLink = async () => {
+  sectionLinkCopied.value = await copy('https://yexe.net/project', 'Projects のURLをコピーしました')
+  clearTimeout(sectionLinkTimer)
+  sectionLinkTimer = setTimeout(() => {
+    sectionLinkCopied.value = false
+  }, 1800)
+}
 let linkedProjectName: string | null = null
 const selectedTag = ref('all')
 const hasFiltered = ref(false)
@@ -448,6 +457,7 @@ watch(selectedProject, (project) => {
 
 onUnmounted(() => {
   clearTimeout(projectLinkTimer)
+  clearTimeout(sectionLinkTimer)
   window.removeEventListener('resize', handleFilterResize)
   if (filterResizeFrame) cancelAnimationFrame(filterResizeFrame)
   window.removeEventListener('pointermove', updateProjectHeroParallax)
@@ -460,9 +470,12 @@ onUnmounted(() => {
   <section id="projects" tabindex="-1" aria-label="Projects" class="section projects-section tw:relative tw:flex tw:min-h-screen tw:w-full tw:max-w-[1200px] tw:flex-col tw:items-center tw:justify-center tw:bg-transparent tw:px-8 tw:py-24 tw:max-md:px-4 tw:max-md:py-20">
     <div ref="themeTriggerRef" style="position: absolute; top: 0; height: 1px; width: 100%; pointer-events: none;"></div>
 
-    <h2 aria-label="Projects" class="section-title hover-highlight" v-split-text>
-      <span v-for="(char, i) in `Projects`.split('')" :key="i" aria-hidden="true" class="char" :style="`--char-delay: ${i*50}ms`">{{ char }}</span>
-    </h2>
+    <div class="section-heading">
+      <h2 aria-label="Projects" class="section-title hover-highlight" v-split-text>
+        <span v-for="(char, i) in `Projects`.split('')" :key="i" aria-hidden="true" class="char" :style="`--char-delay: ${i*50}ms`">{{ char }}</span>
+      </h2>
+      <button type="button" class="icon-button section-link-copy" :aria-label="sectionLinkCopied ? 'コピーしました' : 'Projects のURLをコピー'" :data-tooltip="sectionLinkCopied ? 'コピーしました' : 'Projects のURLをコピー'" @click="copySectionLink"><SiteIcon name="link" :checked="sectionLinkCopied" :size="19"/></button>
+    </div>
     <div v-if="projects?.length" class="project-toolbar" v-reveal>
       <ProjectTagFilter :active="selectedTag" :tags="projectTagFilters" :total="projects.length" @select="selectedTag = $event" />
     </div>

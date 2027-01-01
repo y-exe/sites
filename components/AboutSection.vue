@@ -4,6 +4,16 @@ const props = defineProps<{
   setIntroRef?: (el: unknown) => void
 }>()
 
+const { copy } = useSiteToast()
+const sectionLinkCopied = ref(false)
+let sectionLinkTimer: ReturnType<typeof setTimeout> | undefined
+const copySectionLink = async () => {
+  sectionLinkCopied.value = await copy('https://yexe.net/about', 'About のURLをコピーしました')
+  clearTimeout(sectionLinkTimer)
+  sectionLinkTimer = setTimeout(() => {
+    sectionLinkCopied.value = false
+  }, 1800)
+}
 const now = useNow()
 const clockReady = useMounted()
 const timeTrigger = ref<HTMLButtonElement | null>(null),
@@ -126,6 +136,7 @@ onMounted(() => {
   )
 })
 onUnmounted(() => {
+  clearTimeout(sectionLinkTimer)
   waveTimers.forEach(clearTimeout)
   avatarSpring?.stop()
   letterSprings.forEach((spring) => {
@@ -136,9 +147,12 @@ onUnmounted(() => {
 
 <template>
   <section id="about" tabindex="-1" aria-label="About" class="section about-section tw:relative tw:flex tw:min-h-screen tw:w-full tw:max-w-[1200px] tw:flex-col tw:items-center tw:justify-center tw:bg-transparent tw:px-8 tw:py-24 tw:max-md:px-4 tw:max-md:py-20">
-    <h2 aria-label="About" class="section-title hover-highlight tw:mb-[0.35rem]!" v-split-text>
-      <span v-for="(char, i) in `About`.split('')" :key="i" aria-hidden="true" class="char" :style="`--char-delay: ${i*50}ms`">{{ char }}</span>
-    </h2>
+    <div class="section-heading">
+      <h2 aria-label="About" class="section-title hover-highlight" v-split-text>
+        <span v-for="(char, i) in `About`.split('')" :key="i" aria-hidden="true" class="char" :style="`--char-delay: ${i*50}ms`">{{ char }}</span>
+      </h2>
+      <button type="button" class="icon-button section-link-copy" :aria-label="sectionLinkCopied ? 'コピーしました' : 'About のURLをコピー'" :data-tooltip="sectionLinkCopied ? 'コピーしました' : 'About のURLをコピー'" @click="copySectionLink"><SiteIcon name="link" :checked="sectionLinkCopied" :size="19"/></button>
+    </div>
     <p class="about-subtitle hover-highlight tw:mt-0 tw:mb-8 tw:text-base tw:text-[var(--text-muted-color)]" v-reveal>なんかいろいろ</p>
     <div class="about-container tw:grid tw:w-full tw:grid-cols-[repeat(auto-fit,minmax(320px,1fr))] tw:gap-8">
       <div ref="avatarArena" class="about-card avatar-arena tw:flex tw:flex-col tw:justify-center tw:rounded-2xl tw:border tw:border-[var(--card-border-color)] tw:bg-[var(--card-bg-color)] tw:p-8 tw:text-center tw:shadow-[0_4px_15px_var(--shadow-color)]">
@@ -198,6 +212,7 @@ onUnmounted(() => {
           <h3 aria-label="Backend" class="hover-highlight tw:mt-0 tw:mb-[1em] tw:text-base tw:leading-normal tw:font-medium tw:tracking-[1px] tw:text-[var(--text-muted-color)] tw:uppercase" v-split-text><span v-for="(c,i) in 'Backend'.split('')" :key="i" aria-hidden="true" class="char" :style="`--char-delay: ${i*50}ms`">{{c}}</span></h3>
           <div class="tech-pills tw:flex tw:flex-wrap tw:gap-[0.8em]">
             <span v-reveal class="tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><i class="devicon-nodejs-plain"></i> Node.js</span>
+            <span v-reveal class="tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><svg viewBox="0 0 500 500" width="1em" height="1em" class="tw:shrink-0" aria-hidden="true"><path fill="currentColor" d="M 257.5,0.5 C 258.822,0.330034 259.989,0.663368 261,1.5C 298.193,46.8936 333.193,93.8936 366,142.5C 390.289,179.069 410.955,217.735 428,258.5C 455.221,331.104 441.054,394.271 385.5,448C 336.892,489.082 280.892,505.082 217.5,496C 141.727,480.551 90.2265,436.718 63,364.5C 55.9081,340.989 53.5748,316.989 56,292.5C 60.0384,250.347 70.0384,209.68 86,170.5C 92.6509,154.514 101.318,139.848 112,126.5C 120.715,136.88 129.048,147.547 137,158.5C 140.682,162.349 144.515,166.016 148.5,169.5C 178.917,109.136 215.251,52.8028 257.5,0.5 Z"/></svg> Hono</span>
             <span v-reveal class="tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><i class="devicon-python-plain"></i> Python</span>
             <span v-reveal class="tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><i class="devicon-go-plain"></i> Go</span>
             <span v-reveal class="tw:inline-flex tw:items-center tw:gap-[0.5em] tw:rounded-lg tw:bg-[var(--pill-bg-color)] tw:px-[1em] tw:py-[0.5em] tw:text-[0.9em] tw:font-medium tw:text-[var(--text-muted-color)] tw:transition-[transform,box-shadow] tw:duration-150 tw:ease-[var(--ease-out-expo)] tw:hover:scale-[1.08] tw:hover:shadow-[0_6px_15px_var(--shadow-hover-color)]"><i class="devicon-java-plain"></i> Java</span>

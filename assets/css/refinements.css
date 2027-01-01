@@ -1036,9 +1036,10 @@ html.dark-mode body.theme-2 {
 .about-section {
   min-height: auto;
 }
-.projects-section > .section-title,
-.about-section > .section-title {
+.projects-section .section-heading > .section-title,
+.about-section .section-heading > .section-title {
   margin-top: 0;
+  margin-bottom: 0;
 }
 .project-facts {
   text-align: left;
@@ -2285,6 +2286,14 @@ body.theme-2:not(.dark-mode) .project-filters button[aria-pressed="false"] {
   width: fit-content;
   margin-inline: auto;
 }
+.footer-brand::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 48px;
+}
 .footer-brand .footer-logo {
   margin: 0;
   font-family: var(--font-display);
@@ -2295,11 +2304,33 @@ body.theme-2:not(.dark-mode) .project-filters button[aria-pressed="false"] {
 /* biome-ignore lint/style/noDescendingSpecificity: image-viewer-navigationとは別コンポーネントで実要素が共存しない */
 .footer-brand .icon-button {
   position: absolute;
+  z-index: 1;
   left: calc(100% + 8px);
   top: 50%;
   margin-top: -15px;
   width: 30px;
   height: 30px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    background-color 0.2s ease;
+}
+@media (hover: none) {
+  .footer-brand .icon-button {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.footer-brand:is(:focus-within) .icon-button {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .footer-brand:is(:hover, :focus-within) .icon-button {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .hero-text {
   width: 100%;
@@ -2950,5 +2981,106 @@ body.theme-2:not(.dark-mode) .project-filters button[aria-pressed="false"] {
     transition: opacity 0.1s;
     translate: none;
     filter: none;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .main {
+    padding-bottom: 1.5rem;
+  }
+  #top .contact-section {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .projects-section,
+  .about-section {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .projects-section {
+    padding-top: 1.5rem;
+  }
+  .projects-section .section-heading {
+    margin-bottom: 1.25rem;
+  }
+  .project-toolbar {
+    margin-bottom: 1rem;
+  }
+  .about-section .about-subtitle {
+    margin-bottom: 1.25rem;
+  }
+  .about-container {
+    gap: 1rem;
+  }
+  .about-container .about-card {
+    padding: 1.25rem;
+  }
+  .about-container .tech-category:not(:last-child) {
+    margin-bottom: 1.25rem;
+  }
+  .site-footer {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+  }
+}
+
+.section-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+}
+.section-heading::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 50px;
+}
+.projects-section .section-heading {
+  margin-bottom: 2rem;
+}
+@media screen and (max-width: 768px) {
+  .projects-section .section-heading {
+    margin-bottom: 1.25rem;
+  }
+}
+.about-section .section-heading {
+  margin-bottom: 0.35rem;
+}
+.section-heading .section-link-copy {
+  position: absolute;
+  z-index: 1;
+  left: calc(100% + 8px);
+  top: 50%;
+  margin-top: -17px;
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.section-heading .section-link-copy .site-icon {
+  display: block;
+}
+@media (hover: none) {
+  .section-heading .section-link-copy {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.section-heading:is(:focus-within) .section-link-copy {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .section-heading:is(:hover, :focus-within) .section-link-copy {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
